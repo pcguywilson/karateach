@@ -2,29 +2,26 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Karateach pipe</title>
-  <style>
-    body { margin: 0; font-family: sans-serif; background: #101418; color: #f4f7fb; }
-    main { max-width: 40rem; margin: 0 auto; padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem; }
-    label { font-size: 1rem; }
-    input { font-size: 1.25rem; padding: 0.8rem; width: 100%; box-sizing: border-box; }
-    button { font-size: 1.35rem; padding: 1rem; min-height: 3.5rem; }
-    #status { min-height: 3rem; font-size: 1.05rem; overflow-wrap: anywhere; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="theme-color" content="#14213D">
+  <title>Karateach</title>
+  <link rel="stylesheet" href="css/phone.css">
 </head>
-<body>
-  <main>
-    <h1>Pipe test</h1>
-    <label for="relayUrl">Relay URL</label>
-    <input id="relayUrl" inputmode="url" autocomplete="off" placeholder="https://karateach.workers.dev">
-    <label for="code">Pairing code</label>
-    <input id="code" maxlength="6" autocomplete="off" placeholder="ABCD">
-    <button id="sendScreen" type="button">Send test screen</button>
-    <button id="sendGreat" type="button">Send great</button>
-    <button id="sendIdle" type="button">Send idle</button>
-    <p id="status">Ready.</p>
-  </main>
-  <script type="module" src="js/pipe.js"></script>
+<body data-screen="connect">
+  <header>
+    <div id="logo" title="Karateach">Karate<span>ach</span></div>
+    <div class="mode">
+      <button id="modeVoice" type="button">🎤 Voice</button>
+      <button id="modeTap" type="button">👆 Tap</button>
+    </div>
+    <button id="gear" type="button" aria-label="Grown-up settings">⚙</button>
+  </header>
+  <div id="linkStatus"></div>
+  <main id="main"></main>
+  <div id="toast"></div>
+  <script type="module">
+    import { boot } from "./js/app.js";
+    boot();
+  </script>
 </body>
 </html>

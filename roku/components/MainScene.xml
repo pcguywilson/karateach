@@ -2,16 +2,84 @@
 <component name="MainScene" extends="Scene" focusable="true">
     <script type="text/brightscript" uri="pkg:/source/config.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <script type="text/brightscript" uri="pkg:/components/Scenes.brs" />
     <children>
-        <Rectangle id="bg" width="1920" height="1080" color="0x101820FF" />
-        <Label id="codeLabel" translation="[80,36]" width="1760" height="140" horizAlign="center" />
-        <Label id="waitLabel" translation="[80,180]" width="1760" height="70" horizAlign="center" />
-        <Label id="prompt" translation="[80,270]" width="1760" height="140" wrap="true" horizAlign="center" />
-        <Label id="card1" translation="[120,440]" width="800" height="200" wrap="true" />
-        <Label id="card2" translation="[1000,440]" width="800" height="200" wrap="true" />
-        <Label id="card3" translation="[120,680]" width="800" height="200" wrap="true" />
-        <Label id="card4" translation="[1000,680]" width="800" height="200" wrap="true" />
-        <Label id="banner" translation="[80,900]" width="1760" height="80" horizAlign="center" />
-        <Label id="status" translation="[80,990]" width="1760" height="50" horizAlign="center" />
+        <Poster id="bg" width="1920" height="1080" loadDisplayMode="scaleToFill" uri="pkg:/images/bg_menu.png" />
+
+        <!-- Pairing -->
+        <Group id="pairLayer">
+            <Label id="pairTitle" translation="[0,140]" width="1920" height="140" horizAlign="center" text="KARATEACH" />
+            <Poster id="pairCard" uri="pkg:/images/card_big.png" translation="[460,330]" width="1000" height="380" loadDisplayMode="scaleToFill" />
+            <Label id="pairCode" translation="[460,370]" width="1000" height="200" horizAlign="center" vertAlign="center" />
+            <Label id="pairHelp" translation="[480,580]" width="960" height="100" horizAlign="center" wrap="true" />
+            <Label id="pairWait" translation="[0,780]" width="1920" height="80" horizAlign="center" />
+            <Poster id="pairKid" uri="pkg:/images/kid_green.png" translation="[110,560]" width="300" height="420" loadDisplayMode="scaleToFit" />
+            <Poster id="pairSensei" uri="pkg:/images/sensei.png" translation="[1480,520]" width="336" height="416" loadDisplayMode="scaleToFit" />
+        </Group>
+
+        <!-- Menus -->
+        <Group id="menuLayer" visible="false">
+            <Label id="menuTitleShadow" translation="[6,56]" width="1920" height="110" horizAlign="center" />
+            <Label id="menuTitle" translation="[0,50]" width="1920" height="110" horizAlign="center" />
+            <Label id="menuSub" translation="[0,160]" width="1920" height="60" horizAlign="center" />
+            <Group id="menuItems" translation="[120,250]" />
+        </Group>
+
+        <!-- Game -->
+        <Group id="playLayer" visible="false">
+            <Group id="props" />
+            <Poster id="kid" uri="pkg:/images/kid_green.png" width="300" height="420" loadDisplayMode="scaleToFit" />
+            <Group id="tiles" />
+            <Poster id="card" uri="pkg:/images/card.png" translation="[300,64]" width="1320" height="230" loadDisplayMode="scaleToFill" />
+            <Label id="prompt" translation="[340,76]" width="1240" height="120" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            <Label id="sub" translation="[340,196]" width="1240" height="56" horizAlign="center" vertAlign="center" />
+            <Group id="sayBox" visible="false">
+                <Label id="sayHint" translation="[0,0]" width="1920" height="80" horizAlign="center" />
+                <Label id="heard" translation="[0,80]" width="1920" height="70" horizAlign="center" />
+            </Group>
+            <Rectangle id="timerBack" translation="[300,1030]" width="1320" height="26" color="0x14213DFF" />
+            <Rectangle id="timerFill" translation="[304,1034]" width="1312" height="18" color="0xFFD23FFF" />
+            <Rectangle id="hudBar" translation="[0,0]" width="1920" height="58" color="0x14213DCC" />
+            <Label id="hudName" translation="[30,4]" width="700" height="50" vertAlign="center" />
+            <Label id="hudTitle" translation="[560,4]" width="800" height="50" horizAlign="center" vertAlign="center" />
+            <Poster id="hudCoin" uri="pkg:/images/coin.png" translation="[1440,9]" width="40" height="40" loadDisplayMode="scaleToFit" />
+            <Label id="hudCoins" translation="[1490,4]" width="140" height="50" vertAlign="center" />
+            <Label id="hudCount" translation="[1630,4]" width="270" height="50" horizAlign="right" vertAlign="center" />
+            <Label id="streak" translation="[1600,64]" width="300" height="50" horizAlign="right" />
+            <Group id="hp" visible="false" translation="[1240,330]">
+                <Rectangle id="hpBack" width="520" height="40" color="0x14213DFF" />
+                <Rectangle id="hpFill" translation="[6,6]" width="508" height="28" color="0x3DDC5AFF" />
+                <Label id="hpLabel" translation="[0,-50]" width="520" height="46" horizAlign="center" text="SENSEI GRUMBLES" />
+            </Group>
+        </Group>
+
+        <!-- Spoken answer after a miss -->
+        <Group id="revealLayer" visible="false">
+            <Rectangle width="1920" height="1080" color="0x14213DDD" />
+            <Label id="rvLang" translation="[0,150]" width="1920" height="70" horizAlign="center" />
+            <Poster uri="pkg:/images/card_big.png" translation="[210,240]" width="1500" height="560" loadDisplayMode="scaleToFill" />
+            <Label id="rvWord" translation="[260,270]" width="1400" height="300" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            <Label id="rvEn" translation="[260,580]" width="1400" height="150" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            <Label id="rvSay" translation="[0,860]" width="1920" height="100" horizAlign="center" text="Now YOU say it!" />
+        </Group>
+
+        <!-- Summary -->
+        <Group id="sumLayer" visible="false">
+            <Label id="sumTitleShadow" translation="[6,186]" width="1920" height="130" horizAlign="center" />
+            <Label id="sumTitle" translation="[0,180]" width="1920" height="130" horizAlign="center" />
+            <Group id="sumStars" translation="[600,360]">
+                <Poster id="sumStar0" uri="pkg:/images/star_empty.png" translation="[0,0]" width="220" height="220" loadDisplayMode="scaleToFit" scaleRotateCenter="[110,110]" />
+                <Poster id="sumStar1" uri="pkg:/images/star_empty.png" translation="[250,-30]" width="220" height="220" loadDisplayMode="scaleToFit" scaleRotateCenter="[110,110]" />
+                <Poster id="sumStar2" uri="pkg:/images/star_empty.png" translation="[500,0]" width="220" height="220" loadDisplayMode="scaleToFit" scaleRotateCenter="[110,110]" />
+            </Group>
+            <Label id="sumSub" translation="[0,640]" width="1920" height="80" horizAlign="center" />
+            <Label id="sumProg" translation="[0,730]" width="1920" height="70" horizAlign="center" />
+            <Poster id="sumKid" uri="pkg:/images/kid_green.png" translation="[140,580]" width="300" height="420" loadDisplayMode="scaleToFit" />
+        </Group>
+
+        <!-- Cutscenes and celebrations draw on top -->
+        <Group id="overlay" />
+
+        <Label id="status" translation="[20,1050]" width="600" height="30" />
     </children>
 </component>

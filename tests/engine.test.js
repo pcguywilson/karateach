@@ -1,0 +1,110 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { TERMS, BELTS } from "../js/terms.js";
+import { Picker, makeQuestion, poolsFor, sayFallback, starsFor, testProgress } from "../js/engine.js";
+import { matchesAnswer, parsePick } from "../js/voice.js";
+
+function seeded(seed = 1) {
+  let s = seed;
+  return () => {
+    s = (s * 1103515245 + 12345) % 2147483648;
+    return s / 2147483648;
+  };
+}
+
+test("term ids are unique and every term has a foreign word", () => {
+  const ids = new Set();
+  for (const term of TERMS) {
+    assert.ok(!ids.has(term.id), term.id);
+    ids.add(term.id);
+    if (term.kind === "term") assert.ok(term.ko || term.ja, term.id);
+    assert.ok(BELTS.some((b) => b.id === term.belt), term.belt);
+  }
+});
+
+test("Blue Stripe has 13 terms and review covers the three lower belts", () => {
+  const { main, review } = poolsFor("bluestripe");
+  assert.equal(main.length, 13);
+  assert.deepEqual([...new Set(review.map((x) => x.belt))].sort(), ["green", "orange", "yellow"]);
+});
+
+test("mix is about 75% main", () => {
+  const picker = new Picker("bluestripe", { rng: seeded(7) });
+  let main = 0;
+  const N = 2000;
+  for (let i = 0; i < N; i++) if (picker.next().belt === "bluestripe") main++;
+  assert.ok(main / N > 0.7 && main / N < 0.8, String(main / N));
+});
+
+test("main terms do not repeat until all have been seen", () => {
+  const picker = new Picker("bluestripe", { rng: seeded(3) });
+  picker.pools.review = [];
+  const seen = [];
+  for (let i = 0; i < 13; i++) seen.push(picker.next().id);
+  assert.equal(new Set(seen).size, 13);
+});
+
+test("a missed term comes back 2 or 3 questions later", () => {
+  const picker = new Picker("bluestripe", { rng: seeded(5) });
+  const first = picker.next();
+  picker.missed(first);
+  const later = [picker.next().id, picker.next().id, picker.next().id];
+  assert.ok(later.slice(1).includes(first.id) || later[0] === first.id, later.join(","));
+});
+
+test("questions have the right answer among the choices, no duplicates", () => {
+  const rng = seeded(11);
+  for (const term of TERMS) {
+    for (const layout of ["pick4", "pick2", "say"]) {
+      const q = makeQuestion(term, layout, rng);
+      if (layout === "say") {
+        assert.equal(q.kind, "say");
+        assert.ok(q.accept.length > 0);
+        const fb = sayFallback(q, rng);
+        assert.equal(fb.choices.length, 2);
+        assert.equal(fb.choices[fb.correct], q.answer);
+        continue;
+      }
+      assert.equal(q.choices.length, layout === "pick4" ? 4 : 2, term.id);
+      assert.equal(new Set(q.choices).size, q.choices.length, term.id);
+      assert.equal(q.choices[q.correct], q.answer);
+    }
+  }
+});
+
+test("speech matching", () => {
+  assert.equal(matchesAnswer("low block", ["Low Block"]), true);
+  assert.equal(matchesAnswer("it's a low block", ["Low Block"]), true);
+  assert.equal(matchesAnswer("low section", ["Low Block"]), false);
+  assert.equal(matchesAnswer("inward block", ["Inner Block", "inner"]), false);
+  assert.equal(matchesAnswer("inner block", ["Inward Block", "inward"]), false);
+  assert.equal(matchesAnswer("roundhouse kick", ["Roundhouse Kick"]), true);
+  assert.equal(matchesAnswer("round house kick", ["Roundhouse Kick", "round house kick"]), true);
+  assert.equal(matchesAnswer("7", ["Seven"]), true);
+  assert.equal(matchesAnswer("sitting cross legged", ["Sitting Cross-Legged"]), true);
+  assert.equal(matchesAnswer("wrist reversal throw", ["Wrist Reversal Throw"]), true);
+  assert.equal(matchesAnswer("", ["Low Block"]), false);
+});
+
+test("voice picks", () => {
+  assert.equal(parsePick("one", 4), 0);
+  assert.equal(parsePick("North", 4), 0);
+  assert.equal(parsePick("west", 4), 1);
+  assert.equal(parsePick("East", 4), 2);
+  assert.equal(parsePick("4", 4), 3);
+  assert.equal(parsePick("south", 4), 3);
+  assert.equal(parsePick("left", 2), 0);
+  assert.equal(parsePick("right", 2), 1);
+  assert.equal(parsePick("one no two", 2), 1);
+  assert.equal(parsePick("banana", 2), -1);
+});
+
+test("stars and stripe progress", () => {
+  assert.equal(starsFor(7, 7), 3);
+  assert.equal(starsFor(5, 7), 2);
+  assert.equal(starsFor(3, 7), 1);
+  assert.equal(starsFor(1, 7), 0);
+  const mastery = {};
+  for (const term of poolsFor("bluestripe").main) mastery[term.id] = { right: 2, last: true };
+  assert.deepEqual(testProgress("bluestripe", mastery), { done: 13, total: 13 });
+});

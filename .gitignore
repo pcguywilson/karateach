@@ -1,3 +1,4 @@
 out/
 .wrangler/
 node_modules/
+art/.tmp/

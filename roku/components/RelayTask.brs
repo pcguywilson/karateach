@@ -7,7 +7,7 @@ sub pollLoop()
     m.port = CreateObject("roMessagePort")
     while true
         poll()
-        sleep(500)
+        sleep(300)
     end while
 end sub
 

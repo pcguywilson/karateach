@@ -1,46 +1,79 @@
+' Karateach TV. Draws whatever snapshot the phone last sent through the relay.
+' The phone owns the game; this file only lays out screens and plays animations.
+
 sub init()
-    m.codeLabel = m.top.findNode("codeLabel")
-    m.waitLabel = m.top.findNode("waitLabel")
-    m.prompt = m.top.findNode("prompt")
-    m.banner = m.top.findNode("banner")
-    m.status = m.top.findNode("status")
-    m.cards = []
-    m.cards.push(m.top.findNode("card1"))
-    m.cards.push(m.top.findNode("card2"))
-    m.cards.push(m.top.findNode("card3"))
-    m.cards.push(m.top.findNode("card4"))
-
-    codeFont = CreateObject("roSGNode", "Font")
-    codeFont.uri = "font:SystemFontFile"
-    codeFont.size = 72
-    bodyFont = CreateObject("roSGNode", "Font")
-    bodyFont.uri = "font:SystemFontFile"
-    bodyFont.size = 40
-    smallFont = CreateObject("roSGNode", "Font")
-    smallFont.uri = "font:SystemFontFile"
-    smallFont.size = 28
-
-    m.codeLabel.font = codeFont
-    m.codeLabel.color = "0xFFF4C2FF"
-    m.waitLabel.font = bodyFont
-    m.waitLabel.color = "0xD5DDE8FF"
-    m.prompt.font = bodyFont
-    m.prompt.color = "0xFFFFFFFF"
-    m.banner.font = codeFont
-    m.banner.color = "0x9BE7A0FF"
-    m.status.font = smallFont
-    m.status.color = "0xF0C36AFF"
-    for each card in m.cards
-        card.font = bodyFont
-        card.color = "0xFFFFFFFF"
-    end for
-
-    m.roomCode = RandomCode()
+    m.ink = "0x14213DFF"
+    m.white = "0xFFFFFFFF"
+    m.sun = "0xFFD23FFF"
+    m.anims = []
     m.lastRev = -1
-    m.codeLabel.text = m.roomCode
-    m.waitLabel.text = "waiting for phone"
-    m.status.text = ""
+    m.lastEv = -1
+    m.curQ = -1
+    m.curGame = ""
+    m.curScreen = ""
+    m.qStart = invalid
+    m.qDur = 0
+    m.tileLay = ""
+
+    m.fonts = {}
+    m.bg = m.top.findNode("bg")
+    m.pairLayer = m.top.findNode("pairLayer")
+    m.menuLayer = m.top.findNode("menuLayer")
+    m.playLayer = m.top.findNode("playLayer")
+    m.revealLayer = m.top.findNode("revealLayer")
+    m.sumLayer = m.top.findNode("sumLayer")
+    m.overlay = m.top.findNode("overlay")
+    m.props = m.top.findNode("props")
+    m.kid = m.top.findNode("kid")
+    m.kid.scaleRotateCenter = [150, 210]
+    m.tilesGroup = m.top.findNode("tiles")
+    m.status = m.top.findNode("status")
+
+    StyleLabel("pairTitle", 120, m.sun, true)
+    StyleLabel("pairCode", 170, m.ink, true)
+    StyleLabel("pairHelp", 40, m.ink, false)
+    StyleLabel("pairWait", 44, m.white, false)
+    StyleLabel("menuTitle", 84, m.white, true)
+    StyleLabel("menuTitleShadow", 84, m.ink, true)
+    StyleLabel("menuSub", 40, "0xCFE0FFFF", false)
+    StyleLabel("prompt", 80, m.ink, true)
+    StyleLabel("sub", 38, "0x4A5563FF", false)
+    StyleLabel("sayHint", 60, m.white, true)
+    StyleLabel("heard", 46, m.sun, false)
+    StyleLabel("hudName", 36, m.white, true)
+    StyleLabel("hudTitle", 36, m.sun, true)
+    StyleLabel("hudCoins", 36, m.white, true)
+    StyleLabel("hudCount", 36, m.white, true)
+    StyleLabel("streak", 40, m.sun, true)
+    StyleLabel("hpLabel", 36, m.white, true)
+    StyleLabel("rvLang", 50, m.sun, true)
+    StyleLabel("rvWord", 120, m.ink, true)
+    StyleLabel("rvEn", 64, "0x1E5BD8FF", true)
+    StyleLabel("rvSay", 76, m.sun, true)
+    StyleLabel("sumTitle", 96, m.white, true)
+    StyleLabel("sumTitleShadow", 96, m.ink, true)
+    StyleLabel("sumSub", 56, m.white, true)
+    StyleLabel("sumProg", 42, "0xCFE0FFFF", false)
+    StyleLabel("status", 20, "0xFFFFFF66", false)
+
+    BuildTiles()
+    BuildOverlay()
+
+    m.roomCode = RoomCode()
+    m.top.findNode("pairCode").text = m.roomCode
+    m.top.findNode("pairHelp").text = "On the phone, open pcguywilson.github.io/karateach and type this code"
+    m.top.findNode("pairWait").text = "Waiting for the phone..."
+    ShowOnly("pair")
     m.top.setFocus(true)
+
+    m.tick = CreateObject("roSGNode", "Timer")
+    m.tick.duration = 0.1
+    m.tick.repeat = true
+    m.tick.observeField("fire", "onTick")
+    m.top.appendChild(m.tick)
+    m.clock = CreateObject("roTimespan")
+
+    InitSounds()
 
     task = CreateObject("roSGNode", "RelayTask")
     task.observeField("snapshotJson", "onSnapshot")
@@ -51,99 +84,579 @@ sub init()
     m.task = task
 end sub
 
-function RandomCode() as string
-    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-    out = ""
-    for i = 1 to 4
-        n = Rnd(chars.Len())
-        out = out + chars.Mid(n, 1)
-    end for
-    return out
-end function
+' ---------- helpers ----------
 
-function FixtureJson() as string
-    return "{""v"":1,""rev"":1,""screen"":""question"",""prompt"":""What is the Korean word for front stance?"",""choices"":[{""n"":1,""label"":""Ap Kubi"",""compass"":""North""},{""n"":2,""label"":""Dwi Kubi"",""compass"":""East""},{""n"":3,""label"":""Joon Kubi"",""compass"":""South""},{""n"":4,""label"":""Kima Seogi"",""compass"":""West""}],""tier"":null,""banner"":null}"
-end function
-
-function onKeyEvent(key as string, press as boolean) as boolean
-    if press = false then return false
-    if key = "OK"
-        showSnapshot(ParseJson(FixtureJson()))
-        m.status.text = "local fixture"
-        return true
+function GetFont(size as integer, bold as boolean) as object
+    key = size.ToStr() + "b" + bold.ToStr()
+    if m.fonts[key] <> invalid then return m.fonts[key]
+    f = CreateObject("roSGNode", "Font")
+    if bold
+        f.uri = "font:BoldSystemFontFile"
+    else
+        f.uri = "font:SystemFontFile"
     end if
+    f.size = size
+    m.fonts[key] = f
+    return f
+end function
+
+sub StyleLabel(id as string, size as integer, color as string, bold as boolean)
+    node = m.top.findNode(id)
+    if node = invalid then return
+    node.font = GetFont(size, bold)
+    node.color = color
+end sub
+
+function NewLabel(parent as object, id as string, x as integer, y as integer, w as integer, h as integer, size as integer, color as string, bold as boolean) as object
+    l = CreateObject("roSGNode", "Label")
+    if id <> "" then l.id = id
+    l.translation = [x, y]
+    l.width = w
+    l.height = h
+    l.font = GetFont(size, bold)
+    l.color = color
+    l.horizAlign = "center"
+    l.vertAlign = "center"
+    parent.appendChild(l)
+    return l
+end function
+
+function NewPoster(parent as object, id as string, uri as string, x as integer, y as integer, w as integer, h as integer) as object
+    p = CreateObject("roSGNode", "Poster")
+    if id <> "" then p.id = id
+    p.uri = uri
+    p.translation = [x, y]
+    p.width = w
+    p.height = h
+    p.loadDisplayMode = "scaleToFill"
+    p.scaleRotateCenter = [w / 2, h / 2]
+    parent.appendChild(p)
+    return p
+end function
+
+function Txt(v as dynamic) as string
+    if v = invalid then return ""
+    k = type(v)
+    if k = "String" or k = "roString" then return v
+    if k = "Integer" or k = "roInteger" or k = "LongInteger" or k = "roLongInteger" then return v.ToStr()
+    if k = "Float" or k = "roFloat" or k = "Double" or k = "roDouble" then return Int(v).ToStr()
+    if k = "Boolean" or k = "roBoolean" then return v.ToStr()
+    return ""
+end function
+
+function IsTrue(v as dynamic) as boolean
+    if v = invalid then return false
+    k = type(v)
+    if k = "Boolean" or k = "roBoolean" then return v
     return false
 end function
+
+function Num(v as dynamic, fallback as dynamic) as dynamic
+    if v = invalid then return fallback
+    k = type(v)
+    if k = "String" or k = "roString" then return fallback
+    return v
+end function
+
+function RoomCode() as string
+    sec = CreateObject("roRegistrySection", "karateach")
+    if sec.Exists("code")
+        code = sec.Read("code")
+        if Len(code) = 4 then return code
+    end if
+    chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    code = ""
+    for i = 1 to 4
+        code = code + chars.Mid(Rnd(chars.Len()) - 1, 1)
+    end for
+    sec.Write("code", code)
+    sec.Flush()
+    return code
+end function
+
+sub ShowOnly(name as string)
+    m.pairLayer.visible = (name = "pair")
+    m.menuLayer.visible = (name = "menu")
+    m.playLayer.visible = (name = "play" or name = "reveal")
+    m.revealLayer.visible = (name = "reveal")
+    m.sumLayer.visible = (name = "sum")
+end sub
+
+' ---------- relay ----------
 
 sub onStatus()
     m.status.text = m.task.statusText
 end sub
 
+function onKeyEvent(key as string, press as boolean) as boolean
+    if not press then return false
+    if key = "options"
+        m.status.visible = not m.status.visible
+        return true
+    end if
+    return false
+end function
+
 sub onSnapshot()
     raw = m.task.snapshotJson
     if raw = invalid or raw = "" then return
-    parsed = ParseJson(raw)
-    if parsed = invalid
-        m.status.text = "bad snapshot"
-        return
-    end if
-    showSnapshot(parsed)
-end sub
-
-sub showSnapshot(snap as object)
+    snap = ParseJson(raw)
     if snap = invalid then return
-    rev = snap.rev
-    if rev = invalid then rev = 0
+    rev = Num(snap.rev, 0)
     if rev <= m.lastRev then return
     m.lastRev = rev
-    screenName = snap.screen
-    if screenName = invalid then screenName = ""
-    if screenName = "idle"
-        m.waitLabel.text = "waiting for phone"
-        m.prompt.text = ""
-        m.banner.text = ""
-        clearCards()
-        return
+    ' rev is the phone's clock in ms. Skip a leftover snapshot from an old session.
+    if rev > 1000000000000
+        now = CreateObject("roDateTime").AsSeconds()
+        if now - Int(rev / 1000) > 1800 then return
     end if
-    m.waitLabel.text = ""
-    promptText = snap.prompt
-    if promptText = invalid then promptText = ""
-    m.prompt.text = promptText
-    clearCards()
-    choices = snap.choices
-    if choices <> invalid
-        index = 0
-        for each choice in choices
-            if index < m.cards.Count()
-                n = choice.n
-                label = choice.label
-                compass = choice.compass
-                if n = invalid then n = ""
-                if label = invalid then label = ""
-                if compass = invalid then compass = ""
-                m.cards[index].text = AsText(n) + "  " + label + "   " + compass
-            end if
-            index = index + 1
-        end for
-    end if
-    bannerText = ""
-    if snap.banner <> invalid and snap.banner <> ""
-        bannerText = snap.banner
-    else if snap.tier <> invalid
-        bannerText = snap.tier
-    end if
-    m.banner.text = bannerText
+    x = snap.x
+    if x = invalid then return
+    Render(x)
 end sub
 
-function AsText(value as dynamic) as string
-    if value = invalid then return ""
-    kind = type(value)
-    if kind = "String" or kind = "roString" then return value
-    return value.ToStr()
+sub Render(x as object)
+    s = Txt(x.s)
+    g = Txt(x.g)
+    if s <> "q" and s <> "reveal"
+        StopTimer()
+    end if
+    if s <> m.curScreen and s <> "q" and s <> "reveal"
+        ClearOverlay()
+    end if
+    m.curScreen = s
+
+    if s = "menu"
+        RenderMenu(x)
+    else if s = "q"
+        RenderQuestion(x)
+    else if s = "reveal"
+        RenderReveal(x)
+    else if s = "cele"
+        ShowOnly("play")
+        ev = x.ev
+        if ev <> invalid and Num(ev.id, -1) <> m.lastEv
+            m.lastEv = Num(ev.id, -1)
+            PlayCelebration(Num(ev.sc, 0), Txt(x.t))
+        end if
+    else if s = "sum"
+        RenderSummary(x)
+    end if
+    RenderHud(x)
+end sub
+
+' ---------- menu ----------
+
+sub RenderMenu(x as object)
+    ShowOnly("menu")
+    m.bg.uri = "pkg:/images/bg_menu.png"
+    m.curGame = ""
+    m.curQ = -1
+    title = Txt(x.t)
+    m.top.findNode("menuTitle").text = title
+    m.top.findNode("menuTitleShadow").text = title
+    m.top.findNode("menuSub").text = Txt(x.st)
+    holder = m.top.findNode("menuItems")
+    holder.removeChildrenIndex(holder.getChildCount(), 0)
+    items = x.items
+    if items = invalid then return
+    count = items.Count()
+    perCol = 4
+    if count > 8 then perCol = 5
+    i = 0
+    for each it in items
+        if i >= 10 then exit for
+        col = Int(i / perCol)
+        row = i mod perCol
+        rx = col * 860
+        ry = row * 150
+        if count <= perCol then rx = 410
+        g = CreateObject("roSGNode", "Group")
+        g.translation = [rx, ry]
+        holder.appendChild(g)
+        tile = NewPoster(g, "", "pkg:/images/tile_" + (i mod 4).ToStr() + ".png", 0, 0, 820, 130)
+        locked = IsTrue(it.lock)
+        soon = IsTrue(it.soon)
+        if locked then tile.opacity = 0.45
+        lbl = NewLabel(g, "", 30, 0, 560, 118, 46, m.ink, true)
+        lbl.horizAlign = "left"
+        lbl.text = Txt(it.l)
+        if soon
+            note = NewLabel(g, "", 560, 0, 240, 118, 34, m.ink, false)
+            note.text = "coming soon"
+        else if locked
+            note = NewLabel(g, "", 560, 0, 240, 118, 34, m.ink, false)
+            note.text = "locked"
+        else
+            stars = Num(it.stars, 0)
+            for k = 0 to 2
+                uri = "pkg:/images/star_empty.png"
+                if k < stars then uri = "pkg:/images/star.png"
+                NewPoster(g, "", uri, 590 + k * 70, 30, 64, 64)
+            end for
+        end if
+        i = i + 1
+    end for
+end sub
+
+' ---------- hud ----------
+
+sub RenderHud(x as object)
+    h = x.h
+    if h = invalid then return
+    belt = Txt(h.belt)
+    if belt = "" then belt = "green"
+    uri = "pkg:/images/kid_" + belt + ".png"
+    if m.kid.uri <> uri then m.kid.uri = uri
+    m.top.findNode("sumKid").uri = uri
+    m.top.findNode("pairKid").uri = uri
+    if m.kickKid <> invalid then m.kickKid.uri = uri
+    m.top.findNode("hudName").text = Txt(h.n)
+    m.top.findNode("hudCoins").text = Txt(h.coins)
+    qt = Num(h.qt, 0)
+    hp = Num(h.hp, -1)
+    if hp >= 0
+        m.top.findNode("hudCount").text = "Boss round"
+    else if qt > 0
+        m.top.findNode("hudCount").text = "Q " + Txt(h.qn) + " of " + Txt(qt)
+    else
+        m.top.findNode("hudCount").text = ""
+    end if
+    streak = Num(h.streak, 0)
+    if streak >= 2
+        m.top.findNode("streak").text = Txt(streak) + " in a row!"
+    else
+        m.top.findNode("streak").text = ""
+    end if
+    hpGroup = m.top.findNode("hp")
+    hpGroup.visible = (hp >= 0)
+    if hp >= 0
+        hpMax = Num(h.hpMax, 6)
+        if hpMax < 1 then hpMax = 1
+        if hp < 0 then hp = 0
+        m.top.findNode("hpFill").width = Int(508 * hp / hpMax)
+    end if
+    SetMusicDuck(IsTrue(h.mic))
+end sub
+
+' ---------- question ----------
+
+sub SetupGame(g as string)
+    if g = m.curGame then return
+    m.curGame = g
+    m.props.removeChildrenIndex(m.props.getChildCount(), 0)
+    m.kid.visible = true
+    m.kid.rotation = 0
+    m.kid.scale = [1, 1]
+    if g = "soccer"
+        m.bg.uri = "pkg:/images/bg_soccer.png"
+        NewPoster(m.props, "goal", "pkg:/images/goal.png", 560, 380, 800, 336)
+        NewPoster(m.props, "keeper", "pkg:/images/keeper.png", 840, 440, 240, 272)
+        NewPoster(m.props, "ball", "pkg:/images/ball.png", 900, 900, 96, 96)
+        PlayMusic("soccer")
+    else if g = "boards" or g = "revenge"
+        m.bg.uri = "pkg:/images/bg_dojo.png"
+        for side = 0 to 1
+            bx = 360 + side * 900
+            NewPoster(m.props, "", "pkg:/images/holder.png", bx - 40, 440, 380, 200)
+            NewPoster(m.props, "board" + side.ToStr(), "pkg:/images/board.png", bx, 330, 300, 360)
+            tmp = NewPoster(m.props, "boardA" + side.ToStr(), "pkg:/images/board_l.png", bx, 330, 300, 360)
+            tmp.opacity = 0
+            tmp = NewPoster(m.props, "boardB" + side.ToStr(), "pkg:/images/board_r.png", bx, 330, 300, 360)
+            tmp.opacity = 0
+        end for
+        PlayMusic("dojo")
+    else if g = "baseball"
+        m.bg.uri = "pkg:/images/bg_baseball.png"
+        NewPoster(m.props, "pitcher", "pkg:/images/pitcher.png", 1400, 450, 260, 320)
+        bb = NewPoster(m.props, "bb", "pkg:/images/baseball.png", 1390, 560, 64, 64)
+        bb.opacity = 0
+        bat = NewPoster(m.props, "bat", "pkg:/images/bat.png", 760, 640, 320, 72)
+        bat.scaleRotateCenter = [30, 36]
+        bat.rotation = 1.0
+        PlayMusic("baseball")
+    else if g = "boss"
+        m.bg.uri = "pkg:/images/bg_boss.png"
+        NewPoster(m.props, "sen", "pkg:/images/sensei.png", 1280, 440, 420, 520)
+        tmp = NewPoster(m.props, "senOuch", "pkg:/images/sensei_ouch.png", 1280, 440, 420, 520)
+        tmp.opacity = 0
+        tmp = NewPoster(m.props, "senFall", "pkg:/images/sensei_fall.png", 1250, 560, 480, 400)
+        tmp.opacity = 0
+        NewPoster(m.props, "hat", "pkg:/images/hat.png", 1340, 400, 300, 130)
+        PlayMusic("boss")
+    end if
+    ResetProps()
+end sub
+
+' Puts every prop back where a question starts.
+sub ResetProps()
+    g = m.curGame
+    m.kid.rotation = 0
+    m.kid.opacity = 1
+    m.kid.scale = [1, 1]
+    if g = "soccer"
+        m.kid.translation = [330, 620]
+        SetT("keeper", 840, 440, 0)
+        SetT("ball", 900, 900, 0)
+        n = m.top.findNode("ball")
+        if n <> invalid then n.scale = [1, 1]
+    else if g = "boards" or g = "revenge"
+        m.kid.translation = [810, 560]
+        for side = 0 to 1
+            bx = 360 + side * 900
+            SetT("board" + side.ToStr(), bx, 330, 0)
+            SetT("boardA" + side.ToStr(), bx, 330, 0)
+            SetT("boardB" + side.ToStr(), bx, 330, 0)
+            m.top.findNode("board" + side.ToStr()).opacity = 1
+            m.top.findNode("boardA" + side.ToStr()).opacity = 0
+            m.top.findNode("boardB" + side.ToStr()).opacity = 0
+        end for
+    else if g = "baseball"
+        m.kid.translation = [620, 560]
+        SetT("bat", 760, 640, 1.0)
+        SetT("bb", 1390, 560, 0)
+        m.top.findNode("bb").opacity = 0
+        m.top.findNode("bb").scale = [1, 1]
+    else if g = "boss"
+        m.kid.translation = [940, 600]
+        SetT("sen", 1280, 440, 0)
+        SetT("senOuch", 1280, 440, 0)
+        SetT("hat", 1340, 400, 0)
+        m.top.findNode("sen").opacity = 1
+        m.top.findNode("senOuch").opacity = 0
+        m.top.findNode("senFall").opacity = 0
+        m.top.findNode("hat").opacity = 1
+    end if
+end sub
+
+sub SetT(id as string, x as float, y as float, r as float)
+    n = m.top.findNode(id)
+    if n = invalid then return
+    n.translation = [x, y]
+    n.rotation = r
+end sub
+
+function TileRects(g as string, lay as string) as object
+    if lay = "pick4"
+        if g = "soccer"
+            return [[780, 296, 360, 120], [110, 470, 400, 150], [1410, 470, 400, 150], [780, 742, 360, 120]]
+        end if
+        return [[40, 600, 440, 170], [500, 600, 440, 170], [40, 800, 440, 170], [500, 800, 440, 170]]
+    else if lay = "pick2"
+        if g = "boss"
+            return [[40, 780, 440, 200], [500, 780, 440, 200]]
+        end if
+        return [[170, 790, 640, 190], [1110, 790, 640, 190]]
+    end if
+    return []
 end function
 
-sub clearCards()
-    for each card in m.cards
-        card.text = ""
+sub BuildTiles()
+    m.tiles = []
+    for i = 0 to 3
+        g = CreateObject("roSGNode", "Group")
+        g.id = "tile" + i.ToStr()
+        m.tilesGroup.appendChild(g)
+        bgp = NewPoster(g, "tileBg" + i.ToStr(), "pkg:/images/tile_" + i.ToStr() + ".png", 0, 0, 400, 160)
+        badge = NewPoster(g, "", "pkg:/images/badge.png", 6, 6, 64, 64)
+        num = NewLabel(g, "", 6, 6, 64, 64, 36, m.ink, true)
+        cap = NewLabel(g, "", 0, 4, 390, 40, 26, m.ink, true)
+        cap.horizAlign = "right"
+        txt = NewLabel(g, "", 20, 20, 360, 120, 48, m.ink, true)
+        txt.wrap = true
+        txt.maxLines = 2
+        m.tiles.push({ group: g, bg: bgp, badge: badge, num: num, cap: cap, txt: txt })
     end for
+end sub
+
+sub LayoutTiles(g as string, lay as string, choices as object)
+    rects = TileRects(g, lay)
+    n = rects.Count()
+    compass = ["NORTH", "WEST", "EAST", "SOUTH"]
+    for i = 0 to 3
+        t = m.tiles[i]
+        if i < n and choices <> invalid and i < choices.Count()
+            r = rects[i]
+            t.group.visible = true
+            t.group.translation = [r[0], r[1]]
+            t.group.scale = [1, 1]
+            t.group.scaleRotateCenter = [r[2] / 2, r[3] / 2]
+            t.bg.width = r[2]
+            t.bg.height = r[3]
+            t.bg.uri = "pkg:/images/tile_" + i.ToStr() + ".png"
+            t.cap.width = r[2] - 24
+            t.txt.translation = [74, 8]
+            t.txt.width = r[2] - 90
+            t.txt.height = r[3] - 30
+            size = 48
+            label = Txt(choices[i])
+            if Len(label) > 14 then size = 40
+            if Len(label) > 22 then size = 34
+            if r[2] < 420 and Len(label) > 10 then size = size - 6
+            t.txt.font = GetFont(size, true)
+            t.txt.text = label
+            if lay = "pick2"
+                if i = 0
+                    t.num.text = "L"
+                    t.cap.text = "LEFT"
+                else
+                    t.num.text = "R"
+                    t.cap.text = "RIGHT"
+                end if
+            else
+                t.num.text = (i + 1).ToStr()
+                if g = "soccer"
+                    t.cap.text = compass[i]
+                else
+                    t.cap.text = ""
+                end if
+            end if
+        else
+            t.group.visible = false
+        end if
+    end for
+end sub
+
+sub MarkTiles(pick as integer, ok as integer)
+    for i = 0 to 3
+        t = m.tiles[i]
+        if i = ok
+            t.bg.uri = "pkg:/images/tile_ok.png"
+        else if i = pick
+            t.bg.uri = "pkg:/images/tile_bad.png"
+        else
+            t.group.opacity = 0.5
+        end if
+    end for
+end sub
+
+sub RenderQuestion(x as object)
+    ShowOnly("play")
+    g = Txt(x.g)
+    SetupGame(g)
+    m.top.findNode("hudTitle").text = Txt(x.t)
+    q = x.q
+    if q = invalid then return
+    qid = Num(q.id, -1)
+    lay = Txt(q.lay)
+    if qid <> m.curQ
+        m.curQ = qid
+        StopAnims()
+        ClearOverlay()
+        ResetProps()
+        for each t in m.tiles
+            t.group.opacity = 1
+        end for
+        m.top.findNode("prompt").text = Txt(q.p)
+        m.top.findNode("sub").text = Txt(q.sub)
+        LayoutTiles(g, lay, q.ch)
+        m.tileLay = lay
+        say = m.top.findNode("sayBox")
+        say.visible = (lay = "say")
+        if lay = "say"
+            say.translation = [0, 330]
+            if g = "boss" then say.translation = [-420, 600]
+            m.top.findNode("sayHint").text = "Say it in English!"
+        end if
+        StartTimer(Num(q.dur, 8000))
+        PlaySfx("whoosh")
+    end if
+    heard = Txt(q.heard)
+    if heard <> ""
+        m.top.findNode("heard").text = "I heard: " + Chr(34) + heard + Chr(34)
+    else
+        m.top.findNode("heard").text = ""
+    end if
+    ev = x.ev
+    if ev <> invalid and Num(ev.id, -1) <> m.lastEv
+        m.lastEv = Num(ev.id, -1)
+        StopTimer()
+        k = Txt(ev.k)
+        pick = Num(ev.pick, -1)
+        ok = Num(ev.ok, -1)
+        if lay <> "say" then MarkTiles(pick, ok)
+        if k = "miss"
+            PlayMiss(Num(ev.sc, 0))
+        else
+            PlayHit(g, k, ok, lay)
+        end if
+    end if
+end sub
+
+sub RenderReveal(x as object)
+    ShowOnly("reveal")
+    StopTimer()
+    rv = x.rv
+    if rv = invalid then return
+    lang = Txt(rv.lang)
+    if lang <> ""
+        m.top.findNode("rvLang").text = "In " + lang + ":"
+    else
+        m.top.findNode("rvLang").text = "The answer:"
+    end if
+    m.top.findNode("rvWord").text = Txt(rv.w)
+    m.top.findNode("rvEn").text = Txt(rv.en)
+end sub
+
+sub RenderSummary(x as object)
+    ShowOnly("sum")
+    StopAnims()
+    m.bg.uri = "pkg:/images/bg_menu.png"
+    m.curGame = ""
+    m.curQ = -1
+    t = Txt(x.t)
+    m.top.findNode("sumTitle").text = t
+    m.top.findNode("sumTitleShadow").text = t
+    m.top.findNode("sumSub").text = Txt(x.st)
+    stars = Num(x.stars, 0)
+    g = Txt(x.g)
+    showStars = (g <> "boss" and g <> "revenge")
+    m.top.findNode("sumStars").visible = showStars
+    prog = x.prog
+    if prog <> invalid and prog.Count() = 2
+        m.top.findNode("sumProg").text = Txt(prog[0]) + " of " + Txt(prog[1]) + " test words mastered"
+    end if
+    a = Anim(1.6)
+    for i = 0 to 2
+        node = m.top.findNode("sumStar" + i.ToStr())
+        if i < stars
+            node.uri = "pkg:/images/star.png"
+            t0 = 0.15 + i * 0.4
+            AddInterp(a, "sumStar" + i.ToStr(), "scale", [0, t0 / 1.6, (t0 + 0.2) / 1.6, (t0 + 0.35) / 1.6, 1], [[0, 0], [0, 0], [1.4, 1.4], [1, 1], [1, 1]])
+        else
+            node.uri = "pkg:/images/star_empty.png"
+            node.scale = [1, 1]
+        end if
+    end for
+    PlayAnim(a)
+    if showStars and stars > 0 then PlaySfx("cheer")
+end sub
+
+' ---------- timer bar ----------
+
+sub StartTimer(dur as integer)
+    m.qDur = dur
+    m.clock.Mark()
+    m.top.findNode("timerFill").width = 1312
+    m.top.findNode("timerFill").color = m.sun
+    m.top.findNode("timerBack").visible = true
+    m.top.findNode("timerFill").visible = true
+    m.tick.control = "start"
+end sub
+
+sub StopTimer()
+    m.tick.control = "stop"
+    m.top.findNode("timerBack").visible = false
+    m.top.findNode("timerFill").visible = false
+end sub
+
+sub onTick()
+    if m.qDur <= 0 then return
+    left = m.qDur - m.clock.TotalMilliseconds()
+    if left < 0 then left = 0
+    fill = m.top.findNode("timerFill")
+    fill.width = Int(1312 * left / m.qDur)
+    if left < 3000
+        fill.color = "0xE8453CFF"
+    end if
 end sub

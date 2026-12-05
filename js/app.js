@@ -1,0 +1,789 @@
+// Karateach phone controller. The phone owns the game: questions, timer, score,
+// speech and profiles. The TV only draws the snapshot this file sends.
+
+import { BELTS, beltIndex } from "./terms.js";
+import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor } from "./engine.js";
+import { matchesAnswer, parsePick } from "./voice.js";
+import { Link } from "./link.js";
+import { Ear, canListen, speak, hush } from "./speech.js";
+
+export const GAMES = [
+  { id: "soccer", name: "Soccer Penalty Kicks", layout: "pick4", built: true },
+  { id: "boards", name: "Board Breaking", layout: "pick2", built: true },
+  { id: "baseball", name: "Baseball Batting", layout: "say", built: true },
+  { id: "basketball", name: "Basketball Free Throws", layout: "pick4", built: false },
+  { id: "kart", name: "Go-Kart Race", layout: "pick4", built: false },
+  { id: "sumo", name: "Sumo Push", layout: "pick2", built: false },
+  { id: "dodgeball", name: "Dodgeball", layout: "pick2", built: false },
+  { id: "ninja", name: "Ninja Stars", layout: "pick4", built: false },
+];
+
+const QUESTIONS_PER_GAME = 7;
+const BOSS_HP = 6;
+const TIME_NORMAL = 8000;
+const TIME_BOSS = 5000;
+const HIT_MS = { soccer: 2000, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
+const MISS_MS = 3200;
+const CELE_MS = 3000;
+const STORE_KEY = "karateach-v1";
+
+// ---------- storage ----------
+
+function loadStore() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || "null");
+    if (raw && Array.isArray(raw.players)) return raw;
+  } catch {}
+  return { players: [], current: null, code: "", mode: canListen ? "voice" : "tap", unlockAll: false };
+}
+
+const store = loadStore();
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(store));
+}
+
+function player() {
+  return store.players.find((p) => p.id === store.current) || null;
+}
+
+function newPlayer(name, belt) {
+  const p = {
+    id: `p${Date.now()}`,
+    name: name.trim().slice(0, 14) || "Player",
+    belt,
+    test: nextTestFor(belt),
+    coins: 0,
+    color: 0,
+    stars: {},
+    mastery: {},
+    missWeights: {},
+    stripes: {},
+  };
+  store.players.push(p);
+  store.current = p.id;
+  save();
+  return p;
+}
+
+function nextTestFor(belt) {
+  const i = beltIndex(belt);
+  const next = BELTS[i + 1];
+  return next && next.playable ? next.id : BELTS[Math.max(0, Math.min(i, 4))].id;
+}
+
+// Belt shown on his character: his real belt, plus the stripe once earned.
+function shownBelt(p) {
+  if (p.stripes && p.stripes.bluestripe && p.belt === "green") return "bluestripe";
+  return p.belt;
+}
+
+function unlocked(p, idx) {
+  const g = GAMES[idx];
+  if (!g.built) return false;
+  if (store.unlockAll || idx === 0) return true;
+  const prev = GAMES[idx - 1];
+  return (p.stars[prev.id] || 0) >= 1;
+}
+
+// ---------- state ----------
+
+const link = new Link({ onStatus: (s) => setLinkStatus(s) });
+link.setCode(store.code);
+const ear = new Ear();
+
+let S = { screen: store.code ? (player() ? "games" : "players") : "connect" };
+let timers = [];
+let evId = 0;
+let qid = 0;
+let linkStatus = "";
+
+function later(ms, fn) {
+  const t = setTimeout(fn, ms);
+  timers.push(t);
+  return t;
+}
+function clearTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+}
+
+function setLinkStatus(s) {
+  linkStatus = s;
+  const el = document.querySelector("#linkStatus");
+  if (el) el.textContent = s || (link.code ? `TV ${link.code}` : "No TV");
+}
+
+// ---------- TV snapshots ----------
+
+function hud() {
+  const p = player();
+  const sess = S.sess;
+  return {
+    n: p ? p.name : "",
+    belt: p ? shownBelt(p) : "green",
+    coins: p ? p.coins : 0,
+    streak: sess ? sess.streak : 0,
+    qn: sess ? sess.qn : 0,
+    qt: sess ? sess.qt : 0,
+    right: sess ? sess.right : 0,
+    hp: sess && sess.game === "boss" ? sess.hp : -1,
+    hpMax: BOSS_HP,
+    mic: !!S.listening,
+  };
+}
+
+function tv(x) {
+  link.send({ ...x, h: hud() });
+}
+
+function tvMenu(title, sub, items) {
+  tv({ s: "menu", g: "", t: title, st: sub, items });
+}
+
+function tvEvent(kind, extra = {}) {
+  evId += 1;
+  S.ev = { id: evId, k: kind, ...extra };
+  return S.ev;
+}
+
+function tvQuestion() {
+  const q = S.q;
+  const sess = S.sess;
+  tv({
+    s: "q",
+    g: sess.game,
+    t: sess.title,
+    q: {
+      id: q.qid,
+      p: q.prompt,
+      sub: q.sub,
+      lay: q.kind === "say" ? "say" : q.choices.length === 4 ? "pick4" : "pick2",
+      ch: q.choices,
+      dur: q.dur,
+      heard: S.heard || "",
+    },
+    ev: S.ev || null,
+  });
+}
+
+// ---------- session flow ----------
+
+function startSession() {
+  const p = player();
+  S.session = {
+    picker: new Picker(p.test, { missWeights: p.missWeights }),
+    misses: [],
+    gamesPlayed: 0,
+  };
+}
+
+function startGame(gameId) {
+  const p = player();
+  if (!S.session) startSession();
+  const isBoss = gameId === "boss";
+  const isRevenge = gameId === "revenge";
+  const g = GAMES.find((x) => x.id === gameId);
+  let list = null;
+  if (isRevenge) list = S.session.misses.slice();
+  S.sess = {
+    game: gameId,
+    title: isBoss ? "Boss: Sensei Grumbles" : isRevenge ? "Revenge Round" : g.name,
+    layout: isBoss ? "mix" : isRevenge ? "pick2" : g.layout,
+    qn: 0,
+    qt: isBoss ? 0 : isRevenge ? list.length : QUESTIONS_PER_GAME,
+    right: 0,
+    streak: 0,
+    hp: BOSS_HP,
+    list,
+    missedHere: 0,
+  };
+  S.ev = null;
+  S.screen = "play";
+  render();
+  nextQuestion();
+}
+
+function pickLayout(sess) {
+  if (sess.layout !== "mix") return sess.layout;
+  const r = Math.random();
+  return r < 0.4 ? "pick4" : r < 0.75 ? "pick2" : "say";
+}
+
+function nextQuestion() {
+  const sess = S.sess;
+  clearTimers();
+  if (sess.game === "boss" ? sess.hp <= 0 : sess.qn >= sess.qt) return endGame();
+  sess.qn += 1;
+  const term = sess.list ? termById(sess.list[sess.qn - 1]) : S.session.picker.next();
+  let q = makeQuestion(term, pickLayout(sess));
+  q.tries = 0;
+  if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
+  q.qid = ++qid;
+  q.dur = sess.game === "boss" && q.kind !== "say" ? TIME_BOSS : TIME_NORMAL;
+  S.q = q;
+  S.heard = "";
+  S.phase = "ask";
+  S.ev = null;
+  armTimer();
+  listen();
+  render();
+  tvQuestion();
+}
+
+function armTimer() {
+  const q = S.q;
+  q.deadline = Date.now() + q.dur;
+  later(q.dur, () => {
+    if (S.phase !== "ask" || S.q !== q) return;
+    if (q.kind === "say") return toFallback();
+    judge(false, -1);
+  });
+}
+
+function toFallback() {
+  clearTimers();
+  const q = sayFallback(S.q);
+  q.qid = ++qid;
+  q.dur = TIME_NORMAL;
+  q.wasSay = true;
+  S.q = q;
+  S.heard = "";
+  armTimer();
+  listen();
+  render();
+  tvQuestion();
+}
+
+function listen() {
+  ear.stop();
+  S.listening = false;
+  if (store.mode !== "voice" || !canListen) return;
+  const q = S.q;
+  ear.onState = (on) => {
+    S.listening = on;
+    const el = document.querySelector("#mic");
+    if (el) el.classList.toggle("on", on);
+  };
+  ear.start((texts, isFinal) => {
+    if (S.phase !== "ask" || S.q !== q) return;
+    S.heard = texts[0] || "";
+    showHeard();
+    if (q.kind === "say") {
+      if (texts.some((t) => matchesAnswer(t, q.accept))) return judge(true, -1);
+      if (isFinal) {
+        q.tries += 1;
+        tvQuestion();
+        if (q.tries >= 2) toFallback();
+      }
+      return;
+    }
+    for (const t of texts) {
+      const pick = parsePick(t, q.choices.length);
+      if (pick >= 0) return judge(pick === q.correct, pick);
+    }
+    if (isFinal) tvQuestion();
+  });
+}
+
+function showHeard() {
+  const el = document.querySelector("#heard");
+  if (el) el.textContent = S.heard ? `“${S.heard}”` : "";
+}
+
+function tap(i) {
+  if (S.phase !== "ask") return;
+  judge(i === S.q.correct, i);
+}
+
+function record(term, right) {
+  const p = player();
+  const m = p.mastery[term] || { right: 0, wrong: 0, last: null };
+  if (right) m.right += 1;
+  else m.wrong += 1;
+  m.last = right;
+  p.mastery[term] = m;
+  const w = p.missWeights[term] || 0;
+  if (right) {
+    if (w > 0) p.missWeights[term] = w - 1;
+    if (p.missWeights[term] === 0) delete p.missWeights[term];
+  } else p.missWeights[term] = Math.min(3, w + 1);
+}
+
+function judge(right, pick) {
+  const sess = S.sess;
+  const q = S.q;
+  ear.stop();
+  S.listening = false;
+  clearTimers();
+  S.phase = "result";
+  const p = player();
+  record(q.termId, right);
+  if (right) {
+    sess.right += 1;
+    sess.streak += 1;
+    p.coins += 10 + (sess.streak >= 3 ? 5 : 0);
+    if (sess.game === "boss") sess.hp -= 1;
+    const bossDone = sess.game === "boss" && sess.hp <= 0;
+    tvEvent(bossDone ? "bossfall" : sess.game === "boss" ? "bosshit" : "hit", { pick, ok: q.correct });
+    save();
+    render();
+    tvQuestion();
+    const wait = bossDone ? 3600 : HIT_MS[sess.game] || 1800;
+    later(wait, () => {
+      if (!bossDone && (sess.streak === 3 || sess.streak === 5)) {
+        celebrate(sess.streak === 3 ? "3 in a row!" : "5 in a row!", nextQuestion);
+      } else nextQuestion();
+    });
+  } else {
+    sess.streak = 0;
+    sess.missedHere += 1;
+    if (!S.session.misses.includes(q.termId)) S.session.misses.push(q.termId);
+    if (sess.game !== "revenge") S.session.picker.missed(termById(q.termId));
+    tvEvent("miss", { pick, ok: q.correct, sc: Math.floor(Math.random() * 4) });
+    save();
+    render();
+    tvQuestion();
+    later(MISS_MS, reveal);
+  }
+}
+
+function reveal() {
+  const q = S.q;
+  const term = termById(q.termId);
+  S.phase = "reveal";
+  const word = term.kind === "fact" ? term.a : q.speak.lang === "en" ? term.en : term[q.speak.lang];
+  const en = term.kind === "fact" ? term.q : term.en;
+  const langName = term.kind === "fact" ? "" : { ko: "Korean", ja: "Japanese" }[q.speak.lang];
+  tv({ s: "reveal", g: S.sess.game, t: S.sess.title, rv: { w: word, en, lang: langName } });
+  render();
+  const parts = term.kind === "fact" ? [[term.a, "en"]] : [[word, q.speak.lang], [`${word}. ${en}.`, "en"]];
+  // Spoken answer, then a moment for him to say it back, then move on by itself.
+  speak(parts).then(() => {
+    if (S.phase !== "reveal" || S.q !== q) return;
+    later(2600, () => {
+      if (S.phase === "reveal" && S.q === q) nextQuestion();
+    });
+  });
+}
+
+// Grown-up override: the last answer counts as right.
+function override() {
+  if (!S.sess || !S.q) return;
+  if (S.phase === "ask") {
+    judge(true, S.q.correct);
+    return;
+  }
+  if (S.phase !== "reveal" && !(S.phase === "result" && S.ev && S.ev.k === "miss")) return;
+  hush();
+  clearTimers();
+  const sess = S.sess;
+  const p = player();
+  const term = S.q.termId;
+  const m = p.mastery[term];
+  if (m) {
+    m.wrong = Math.max(0, m.wrong - 1);
+    m.right += 1;
+    m.last = true;
+  }
+  if (p.missWeights[term]) {
+    p.missWeights[term] -= 1;
+    if (p.missWeights[term] <= 0) delete p.missWeights[term];
+  }
+  S.session.misses = S.session.misses.filter((x) => x !== term);
+  S.session.picker.returning = S.session.picker.returning.filter((r) => r.id !== term);
+  sess.right += 1;
+  sess.missedHere = Math.max(0, sess.missedHere - 1);
+  p.coins += 10;
+  if (sess.game === "boss") sess.hp -= 1;
+  save();
+  toast("Marked right");
+  nextQuestion();
+}
+
+function celebrate(text, then) {
+  clearTimers();
+  S.phase = "cele";
+  tv({ s: "cele", g: S.sess ? S.sess.game : "", t: text, ev: tvEvent("cele", { sc: Math.floor(Math.random() * 4) }) });
+  render();
+  later(CELE_MS, then);
+}
+
+function endGame() {
+  const sess = S.sess;
+  const p = player();
+  ear.stop();
+  clearTimers();
+  S.phase = "done";
+  S.session.gamesPlayed += 1;
+  let starsNow = 0;
+  if (sess.game !== "boss" && sess.game !== "revenge") {
+    starsNow = starsFor(sess.right, sess.qt);
+    p.stars[sess.game] = Math.max(p.stars[sess.game] || 0, starsNow);
+  }
+  const prog = testProgress(p.test, p.mastery);
+  const stripeNow = p.test === "bluestripe" && prog.done >= prog.total && !p.stripes.bluestripe;
+  if (stripeNow) p.stripes.bluestripe = true;
+  save();
+
+  const afterCele = () => {
+    if (stripeNow) return celebrate("Blue Stripe earned!", showSummary);
+    showSummary();
+  };
+  const perfect = sess.game !== "boss" && sess.qt > 0 && sess.right === sess.qt;
+  if (sess.game === "boss") celebrate("You beat Sensei Grumbles!", afterCele);
+  else if (perfect) celebrate("Perfect game!", afterCele);
+  else afterCele();
+
+  function showSummary() {
+    S.screen = "summary";
+    S.summary = { game: sess.game, title: sess.title, right: sess.right, qt: sess.qt, stars: starsNow, prog };
+    S.sess = null;
+    render();
+    tv({
+      s: "sum",
+      g: sess.game,
+      t: sess.game === "boss" ? "Boss beaten!" : `${sess.title} done!`,
+      st: sess.game === "boss" ? `${p.coins} coins` : `${sess.right} of ${sess.qt} right`,
+      stars: starsNow,
+      prog: [prog.done, prog.total],
+    });
+  }
+}
+
+function goRevengeOrBoss() {
+  if (S.session && S.session.misses.length > 0) startGame("revenge");
+  else startGame("boss");
+}
+
+function finishSession() {
+  S.session = null;
+  S.screen = "games";
+  render();
+  tvGames();
+}
+
+// ---------- phone screens ----------
+
+const main = () => document.querySelector("#main");
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+
+function beltDot(id) {
+  const b = BELTS.find((x) => x.id === id);
+  if (!b) return "";
+  const stripe = b.stripe ? `<i style="background:${b.stripe}"></i>` : "";
+  return `<span class="belt" style="background:${b.color}">${stripe}</span>`;
+}
+
+function tvGames() {
+  const p = player();
+  if (!p) return;
+  const prog = testProgress(p.test, p.mastery);
+  tvMenu(
+    `${p.name}, pick a game!`,
+    `${BELTS[beltIndex(p.test)].name} test · ${prog.done}/${prog.total} words mastered`,
+    GAMES.map((g, i) => ({ l: g.name, lock: !unlocked(p, i), soon: !g.built, stars: p.stars[g.id] || 0 }))
+  );
+}
+
+function render() {
+  const m = main();
+  if (!m) return;
+  document.body.dataset.screen = S.screen;
+  document.querySelector("#modeVoice").classList.toggle("sel", store.mode === "voice");
+  document.querySelector("#modeTap").classList.toggle("sel", store.mode === "tap");
+  setLinkStatus(linkStatus);
+  const p = player();
+
+  if (S.screen === "connect") {
+    m.innerHTML = `
+      <h2>Connect to the TV</h2>
+      <p>Open Karateach on the Roku. Type the code it shows.</p>
+      <input id="codeIn" maxlength="6" autocomplete="off" autocapitalize="characters" value="${esc(store.code || "")}" placeholder="CODE">
+      <button class="big go" data-act="connect">Connect</button>`;
+    return;
+  }
+
+  if (S.screen === "players") {
+    const list = store.players
+      .map((x) => `<button class="big row" data-act="player" data-id="${x.id}">${beltDot(shownBelt(x))}<b>${esc(x.name)}</b><small>${x.coins} coins</small></button>`)
+      .join("");
+    m.innerHTML = `
+      <h2>Who is playing?</h2>
+      ${list || "<p>No players yet.</p>"}
+      <button class="big" data-act="newPlayerScreen">+ New player</button>`;
+    tvMenu("Who is playing?", "Pick a player on the phone", store.players.map((x) => ({ l: x.name, stars: 0 })));
+    return;
+  }
+
+  if (S.screen === "newPlayer") {
+    const belts = BELTS.slice(0, 5)
+      .map((b) => `<option value="${b.id}" ${b.id === "green" ? "selected" : ""}>${b.name}</option>`)
+      .join("");
+    m.innerHTML = `
+      <h2>New player</h2>
+      <label for="nameIn">Name</label><input id="nameIn" maxlength="14" autocomplete="off">
+      <label for="beltIn">Belt they have now</label><select id="beltIn">${belts}</select>
+      <button class="big go" data-act="createPlayer">Let's go!</button>
+      <button class="big" data-act="toPlayers">Back</button>`;
+    return;
+  }
+
+  if (S.screen === "test") {
+    const items = BELTS.map(
+      (b) =>
+        `<button class="big row ${b.id === p.test ? "sel" : ""}" data-act="test" data-id="${b.id}" ${b.playable ? "" : "disabled"}>${beltDot(b.id)}<b>${b.name}</b><small>${b.playable ? b.gup : "coming later"}</small></button>`
+    ).join("");
+    m.innerHTML = `<h2>Which test?</h2>${items}`;
+    tvMenu("Which test?", "Pick on the phone", BELTS.map((b) => ({ l: `${b.name} (${b.gup})`, lock: !b.playable, stars: 0 })));
+    return;
+  }
+
+  if (S.screen === "games") {
+    if (!p) {
+      S.screen = "players";
+      return render();
+    }
+    const prog = testProgress(p.test, p.mastery);
+    const items = GAMES.map((g, i) => {
+      const open = unlocked(p, i);
+      const stars = "★".repeat(p.stars[g.id] || 0) + "☆".repeat(3 - (p.stars[g.id] || 0));
+      const note = !g.built ? "coming soon" : open ? stars : "🔒 win a star in the one before";
+      return `<button class="big row" data-act="game" data-id="${g.id}" ${open ? "" : "disabled"}><b>${g.name}</b><small>${note}</small></button>`;
+    }).join("");
+    m.innerHTML = `
+      <div class="who">${beltDot(shownBelt(p))}<b>${esc(p.name)}</b> · ${p.coins} coins
+        <button class="link" data-act="toPlayers">switch</button></div>
+      <button class="row testpick" data-act="toTest">Test: <b>${BELTS[beltIndex(p.test)].name}</b> · ${prog.done}/${prog.total} mastered</button>
+      ${items}
+      <button class="big boss" data-act="bossNow">Revenge round + Boss</button>`;
+    tvGames();
+    return;
+  }
+
+  if (S.screen === "play") {
+    const sess = S.sess;
+    const q = S.q;
+    if (!sess || !q) {
+      m.innerHTML = "";
+      return;
+    }
+    let body = "";
+    if (S.phase === "ask") {
+      if (store.mode === "tap" || q.kind !== "say") {
+        if (store.mode === "tap") {
+          body = `<div class="tiles n${q.choices.length}">${q.choices
+            .map((c, i) => `<button class="tile c${i}" data-act="tap" data-i="${i}"><em>${q.choices.length === 2 ? (i ? "Right" : "Left") : i + 1}</em>${esc(c)}</button>`)
+            .join("")}</div>`;
+        } else {
+          body = `<div class="say">Look at the TV and say ${q.choices.length === 2 ? "<b>left</b> or <b>right</b>" : "<b>one, two, three or four</b>"}</div>`;
+        }
+      } else {
+        body = `<div class="say">Look at the TV and <b>say what it means</b></div>`;
+      }
+    } else if (S.phase === "reveal") {
+      const t = termById(q.termId);
+      const word = t.kind === "fact" ? t.a : q.speak.lang === "en" ? t.en : t[q.speak.lang];
+      const en = t.kind === "fact" ? "" : ` = ${t.en}`;
+      body = `<div class="answer">${esc(word)}${esc(en)}</div><div class="say">Now you say it!</div>`;
+    } else if (S.phase === "result") {
+      body = `<div class="say">${S.ev && S.ev.k === "miss" ? "Oops!" : "Yes!"}</div>`;
+    } else if (S.phase === "cele") {
+      body = `<div class="say">Woo hoo!</div>`;
+    }
+    const top = sess.game === "boss" ? `Boss health ${"❤".repeat(Math.max(0, sess.hp))}` : `Question ${sess.qn} of ${sess.qt}`;
+    m.innerHTML = `
+      <div class="playtop"><b>${esc(sess.title)}</b><span>${top}</span></div>
+      <div class="prompt">${esc(q.prompt)}<small>${esc(q.sub)}</small></div>
+      ${store.mode === "voice" ? `<div id="mic" class="${S.listening ? "on" : ""}">🎤</div><div id="heard"></div>` : ""}
+      ${body}
+      <button class="link quit" data-act="quit">Quit game</button>`;
+    showHeard();
+    return;
+  }
+
+  if (S.screen === "summary") {
+    const s = S.summary;
+    const starLine = s.game === "boss" || s.game === "revenge" ? "" : `<div class="stars">${"★".repeat(s.stars)}${"☆".repeat(3 - s.stars)}</div>`;
+    const sessionDone = s.game === "boss";
+    m.innerHTML = `
+      <h2>${esc(s.title)}${sessionDone ? " beaten!" : " done!"}</h2>
+      ${s.qt ? `<p class="center">${s.right} of ${s.qt} right</p>` : ""}
+      ${starLine}
+      <p class="center">${p.coins} coins · ${s.prog.done}/${s.prog.total} words mastered</p>
+      ${
+        sessionDone
+          ? `<button class="big go" data-act="finish">Done</button>`
+          : s.game === "revenge"
+          ? `<button class="big go" data-act="boss">Fight the Boss!</button>`
+          : `<button class="big" data-act="another">Play another game</button>
+             <button class="big go" data-act="toBoss">${S.session && S.session.misses.length ? "Revenge round, then Boss" : "Fight the Boss!"}</button>`
+      }`;
+    return;
+  }
+
+  if (S.screen === "settings") {
+    m.innerHTML = `
+      <h2>Grown-up settings</h2>
+      <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
+      <button class="big" data-act="toConnect">Change TV code</button>
+      <button class="big" data-act="deletePlayer">Delete ${p ? esc(p.name) : "player"}</button>
+      <p class="hint">Hold the Karateach logo during a question or a miss to mark the answer right.</p>
+      <button class="big go" data-act="closeSettings">Close</button>`;
+    return;
+  }
+}
+
+let toastTimer;
+function toast(text) {
+  const el = document.querySelector("#toast");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 1500);
+}
+
+function stopPlay() {
+  ear.stop();
+  hush();
+  clearTimers();
+  S.sess = null;
+  S.q = null;
+  S.phase = null;
+}
+
+function onAct(act, el) {
+  const p = player();
+  switch (act) {
+    case "connect": {
+      const code = document.querySelector("#codeIn").value.trim().toUpperCase();
+      if (!/^[A-Z0-9]{4,6}$/.test(code)) return toast("Type the 4 letter code");
+      store.code = code;
+      link.setCode(code);
+      save();
+      S.screen = player() ? "games" : "players";
+      return render();
+    }
+    case "player":
+      store.current = el.dataset.id;
+      save();
+      S.session = null;
+      S.screen = "games";
+      return render();
+    case "newPlayerScreen":
+      S.screen = "newPlayer";
+      return render();
+    case "toPlayers":
+      stopPlay();
+      S.screen = "players";
+      return render();
+    case "createPlayer": {
+      const name = document.querySelector("#nameIn").value;
+      if (!name.trim()) return toast("Type a name");
+      newPlayer(name, document.querySelector("#beltIn").value);
+      S.session = null;
+      S.screen = "games";
+      return render();
+    }
+    case "toTest":
+      S.screen = "test";
+      return render();
+    case "test":
+      p.test = el.dataset.id;
+      save();
+      S.session = null;
+      S.screen = "games";
+      return render();
+    case "game":
+      return startGame(el.dataset.id);
+    case "bossNow":
+      if (!S.session) startSession();
+      return goRevengeOrBoss();
+    case "tap":
+      return tap(Number(el.dataset.i));
+    case "another":
+      S.screen = "games";
+      return render();
+    case "toBoss":
+      return goRevengeOrBoss();
+    case "boss":
+      return startGame("boss");
+    case "finish":
+      return finishSession();
+    case "quit":
+      stopPlay();
+      S.screen = "games";
+      return render();
+    case "toConnect":
+      S.screen = "connect";
+      return render();
+    case "deletePlayer":
+      if (!p || !confirm(`Delete ${p.name}?`)) return;
+      store.players = store.players.filter((x) => x.id !== p.id);
+      store.current = null;
+      save();
+      S.screen = "players";
+      return render();
+    case "closeSettings":
+      store.unlockAll = document.querySelector("#unlockAll").checked;
+      save();
+      S.screen = player() ? "games" : "players";
+      return render();
+  }
+}
+
+function setMode(mode) {
+  if (store.mode === mode) return;
+  if (mode === "voice" && !canListen) return toast("This browser has no speech");
+  store.mode = mode;
+  save();
+  if (S.screen === "play" && S.phase === "ask") {
+    if (mode === "tap" && S.q.kind === "say") return toFallback();
+    listen();
+  } else if (mode === "tap") ear.stop();
+  render();
+}
+
+// Keeps the phone screen on while playing.
+let wakeLock = null;
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && (!wakeLock || wakeLock.released)) wakeLock = await navigator.wakeLock.request("screen");
+  } catch {}
+}
+
+export function boot() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") keepAwake();
+  });
+  document.addEventListener("click", (e) => {
+    keepAwake();
+    const el = e.target.closest("[data-act]");
+    if (el && !el.disabled) onAct(el.dataset.act, el);
+  });
+  document.querySelector("#modeVoice").addEventListener("click", () => setMode("voice"));
+  document.querySelector("#modeTap").addEventListener("click", () => setMode("tap"));
+  document.querySelector("#gear").addEventListener("click", () => {
+    if (S.screen === "play") return;
+    S.screen = "settings";
+    render();
+  });
+  // Long hold on the logo: grown-up override.
+  const logo = document.querySelector("#logo");
+  let hold;
+  const startHold = (e) => {
+    e.preventDefault();
+    hold = setTimeout(() => override(), 1200);
+  };
+  const endHold = () => clearTimeout(hold);
+  logo.addEventListener("touchstart", startHold, { passive: false });
+  logo.addEventListener("mousedown", startHold);
+  ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach((ev) => logo.addEventListener(ev, endHold));
+  logo.addEventListener("contextmenu", (e) => e.preventDefault());
+  render();
+}
+
+// Exposed for local testing in a desktop browser.
+if (typeof window !== "undefined") window.karateach = { S, store, override, tap, poolsFor };

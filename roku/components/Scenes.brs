@@ -1,0 +1,405 @@
+' Animations: hits, the noodle-web hero miss scene, celebrations, the Boss, and sound.
+
+function Anim(dur as float) as object
+    a = CreateObject("roSGNode", "Animation")
+    a.duration = dur
+    a.repeat = false
+    a.easeFunction = "linear"
+    a.addFields({ dur: dur })
+    return a
+end function
+
+' times are in seconds from the start of the animation.
+sub K(a as object, id as string, field as string, times as object, values as object)
+    dur = a.dur
+    keys = []
+    vals = []
+    if times[0] > 0
+        keys.push(0.0)
+        vals.push(values[0])
+    end if
+    for i = 0 to times.Count() - 1
+        t = times[i] / dur
+        if t > 1 then t = 1.0
+        keys.push(t)
+        vals.push(values[i])
+    end for
+    if times[times.Count() - 1] < dur
+        keys.push(1.0)
+        vals.push(values[values.Count() - 1])
+    end if
+    AddInterp(a, id, field, keys, vals)
+end sub
+
+sub AddInterp(a as object, id as string, field as string, keys as object, values as object)
+    kind = "FloatFieldInterpolator"
+    if field = "translation" or field = "scale" then kind = "Vector2DFieldInterpolator"
+    interp = CreateObject("roSGNode", kind)
+    interp.key = keys
+    interp.keyValue = values
+    interp.fieldToInterp = id + "." + field
+    a.appendChild(interp)
+end sub
+
+sub PlayAnim(a as object)
+    m.top.appendChild(a)
+    m.anims.push(a)
+    a.control = "start"
+end sub
+
+sub StopAnims()
+    for each a in m.anims
+        a.control = "stop"
+        m.top.removeChild(a)
+    end for
+    m.anims = []
+    for each t in m.sfxTimers
+        t.control = "stop"
+    end for
+    m.sfxTimers = []
+end sub
+
+' ---------- overlay nodes, built once ----------
+
+sub BuildOverlay()
+    o = m.overlay
+    dimRect = CreateObject("roSGNode", "Rectangle")
+    dimRect.id = "ovDim"
+    dimRect.width = 1920
+    dimRect.height = 1080
+    dimRect.color = "0x14213DFF"
+    o.appendChild(dimRect)
+
+    rig = CreateObject("roSGNode", "Group")
+    rig.id = "rig"
+    rig.translation = [800, -60]
+    rig.scaleRotateCenter = [150, 0]
+    o.appendChild(rig)
+    NewPoster(rig, "rigHero", "pkg:/images/hero_swing.png", 0, 0, 300, 560)
+
+    NewPoster(o, "flail", "pkg:/images/hero_flail.png", 800, 380, 320, 360)
+    sizes = [[420, 420], [460, 360], [460, 380], [460, 380]]
+    for i = 0 to 3
+        NewPoster(o, "land" + i.ToStr(), "pkg:/images/land_" + i.ToStr() + ".png", 960 - sizes[i][0] / 2, 1020 - sizes[i][1], sizes[i][0], sizes[i][1])
+    end for
+    NewPoster(o, "fw0", "pkg:/images/fw_0.png", 200, 100, 400, 400)
+    NewPoster(o, "fw1", "pkg:/images/fw_1.png", 1340, 80, 400, 400)
+    NewPoster(o, "fw2", "pkg:/images/fw_2.png", 760, 420, 400, 400)
+    NewPoster(o, "cannon", "pkg:/images/cannon.png", 40, 780, 320, 240)
+    colors = ["0xE8453CFF", "0xFFD23FFF", "0x4CC3FFFF", "0x8BE07FFF", "0xF58A1FFF", "0xB48CFFFF", "0xFFFFFFFF"]
+    for i = 0 to 29
+        r = CreateObject("roSGNode", "Rectangle")
+        r.id = "cf" + i.ToStr()
+        r.width = 26
+        r.height = 16
+        r.color = colors[i mod colors.Count()]
+        r.scaleRotateCenter = [13, 8]
+        o.appendChild(r)
+    end for
+    m.kickKid = NewPoster(o, "kickKid", "pkg:/images/kid_green.png", -400, 500, 300, 420)
+    NewPoster(o, "ovBurst", "pkg:/images/burst_y.png", 700, 240, 520, 360)
+    sh = NewLabel(o, "ovTextSh", 8, 418, 1920, 200, 150, "0x14213DFF", true)
+    sh.scaleRotateCenter = [960, 100]
+    tx = NewLabel(o, "ovText", 0, 410, 1920, 200, 150, "0xFFD23FFF", true)
+    tx.scaleRotateCenter = [960, 100]
+    m.sfxTimers = []
+    ClearOverlay()
+end sub
+
+sub ClearOverlay()
+    for each child in m.overlay.getChildren(-1, 0)
+        child.opacity = 0
+    end for
+    m.top.findNode("ovText").translation = [0, 410]
+    m.top.findNode("ovTextSh").translation = [8, 418]
+    m.top.findNode("rig").translation = [800, -60]
+end sub
+
+sub SetText(t as string)
+    m.top.findNode("ovText").text = t
+    m.top.findNode("ovTextSh").text = t
+end sub
+
+' Big word that pops in at time t0 and stays.
+sub PopText(a as object, t0 as float, burst as string)
+    K(a, "ovText", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
+    K(a, "ovTextSh", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
+    K(a, "ovText", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.25, 1.25], [1.0, 1.0]])
+    K(a, "ovTextSh", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.25, 1.25], [1.0, 1.0]])
+    if burst <> ""
+        b = m.top.findNode("ovBurst")
+        b.uri = "pkg:/images/" + burst + ".png"
+        b.translation = [700, 340]
+        K(a, "ovBurst", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
+        K(a, "ovBurst", "scale", [t0, t0 + 0.2, t0 + 0.35], [[0.1, 0.1], [1.5, 1.5], [1.3, 1.3]])
+        K(a, "ovBurst", "rotation", [t0, t0 + 2.0], [0.0, 0.4])
+    end if
+end sub
+
+' ---------- miss: the noodle-web hero ----------
+
+sub PlayMiss(spot as integer)
+    StopAnims()
+    ClearOverlay()
+    spot = spot mod 4
+    SetText("BOING!")
+    a = Anim(3.2)
+    K(a, "ovDim", "opacity", [0.0, 0.3], [0.0, 0.55])
+    K(a, "rig", "opacity", [0.0, 1.15, 1.16], [1.0, 1.0, 0.0])
+    K(a, "rig", "rotation", [0.0, 0.45, 0.85, 1.15], [1.1, -0.5, 0.45, -0.1])
+    K(a, "flail", "opacity", [1.15, 1.16, 1.98, 2.0], [0.0, 1.0, 1.0, 0.0])
+    K(a, "flail", "translation", [1.15, 1.5, 2.0], [[800.0, 380.0], [820.0, 160.0], [800.0, 640.0]])
+    K(a, "flail", "rotation", [1.15, 2.0], [0.0, 9.0])
+    land = "land" + spot.ToStr()
+    K(a, land, "opacity", [1.98, 2.0], [0.0, 1.0])
+    K(a, land, "scale", [1.98, 2.1, 2.25], [[1.3, 0.6], [0.85, 1.2], [1.0, 1.0]])
+    m.top.findNode("ovText").translation = [0, 200]
+    m.top.findNode("ovTextSh").translation = [8, 208]
+    PopText(a, 2.0, "")
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.0)
+    PlaySfxAt("snap", 1.15)
+    PlaySfxAt("boing", 2.0)
+end sub
+
+' ---------- right answers ----------
+
+sub PlayHit(g as string, k as string, ok as integer, lay as string)
+    StopAnims()
+    ClearOverlay()
+    if k = "bosshit"
+        BossHit()
+    else if k = "bossfall"
+        BossFall()
+    else if g = "soccer"
+        SoccerGoal(ok)
+    else if g = "baseball"
+        HomeRun()
+    else if g = "boards" or g = "revenge"
+        BoardBreak(ok)
+    else
+        SetText("YES!")
+        a = Anim(1.6)
+        PopText(a, 0.1, "burst_y")
+        PlayAnim(a)
+        PlaySfxAt("ding", 0.0)
+    end if
+end sub
+
+sub SoccerGoal(ok as integer)
+    if ok < 0 or ok > 3 then ok = 0
+    targets = [[912.0, 400.0], [600.0, 540.0], [1220.0, 540.0], [912.0, 640.0]]
+    dives = [[[840.0, 520.0], 0.0], [[1080.0, 470.0], -0.7], [[600.0, 470.0], 0.7], [[840.0, 330.0], 0.0]]
+    SetText("GOAL!")
+    a = Anim(2.0)
+    K(a, "kid", "translation", [0.0, 0.2, 0.5], [[330.0, 620.0], [420.0, 600.0], [380.0, 620.0]])
+    K(a, "kid", "rotation", [0.0, 0.15, 0.4], [0.0, 0.2, 0.0])
+    K(a, "ball", "translation", [0.2, 0.7], [[900.0, 900.0], targets[ok]])
+    K(a, "ball", "scale", [0.2, 0.7], [[1.0, 1.0], [0.55, 0.55]])
+    K(a, "ball", "rotation", [0.2, 0.7], [0.0, -9.0])
+    K(a, "keeper", "translation", [0.3, 0.65], [[840.0, 440.0], dives[ok][0]])
+    K(a, "keeper", "rotation", [0.3, 0.65], [0.0, dives[ok][1]])
+    PopText(a, 0.75, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("kick", 0.2)
+    PlaySfxAt("cheer", 0.75)
+end sub
+
+sub BoardBreak(side as integer)
+    if side < 0 or side > 1 then side = 0
+    bx = 360.0 + side * 900
+    s = side.ToStr()
+    kx = bx + 280
+    lean = -0.35
+    if side = 1
+        kx = bx - 260
+        lean = 0.35
+    end if
+    SetText("KIHAP!")
+    a = Anim(1.8)
+    K(a, "kid", "translation", [0.0, 0.3, 0.45, 1.2], [[810.0, 560.0], [kx, 380.0], [kx, 420.0], [810.0, 560.0]])
+    K(a, "kid", "rotation", [0.0, 0.3, 0.6], [0.0, lean, 0.0])
+    K(a, "board" + s, "opacity", [0.44, 0.45], [1.0, 0.0])
+    K(a, "boardA" + s, "opacity", [0.44, 0.45, 1.4, 1.8], [0.0, 1.0, 1.0, 0.0])
+    K(a, "boardB" + s, "opacity", [0.44, 0.45, 1.4, 1.8], [0.0, 1.0, 1.0, 0.0])
+    K(a, "boardA" + s, "translation", [0.45, 1.3], [[bx, 330.0], [bx - 220, 720.0]])
+    K(a, "boardB" + s, "translation", [0.45, 1.3], [[bx, 330.0], [bx + 220, 720.0]])
+    K(a, "boardA" + s, "rotation", [0.45, 1.3], [0.0, 1.3])
+    K(a, "boardB" + s, "rotation", [0.45, 1.3], [0.0, -1.3])
+    PopText(a, 0.45, "burst_r")
+    PlayAnim(a)
+    PlaySfxAt("crack", 0.45)
+    PlaySfxAt("cheer", 0.55)
+end sub
+
+sub HomeRun()
+    SetText("HOME RUN!")
+    a = Anim(2.2)
+    K(a, "bb", "opacity", [0.0, 0.01], [0.0, 1.0])
+    K(a, "bb", "translation", [0.0, 0.5, 1.4], [[1390.0, 560.0], [860.0, 690.0], [120.0, -160.0]])
+    K(a, "bb", "scale", [0.5, 1.4], [[1.0, 1.0], [0.35, 0.35]])
+    K(a, "bat", "rotation", [0.0, 0.42, 0.58, 0.9], [1.0, 1.0, -1.4, -1.7])
+    K(a, "kid", "rotation", [0.4, 0.6, 1.0], [0.0, 0.18, 0.0])
+    PopText(a, 0.6, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.0)
+    PlaySfxAt("bat", 0.5)
+    PlaySfxAt("cheer", 0.65)
+end sub
+
+sub BossHit()
+    SetText("BONK!")
+    a = Anim(1.6)
+    K(a, "kid", "translation", [0.0, 0.25, 0.6], [[940.0, 600.0], [1160.0, 540.0], [940.0, 600.0]])
+    K(a, "sen", "opacity", [0.24, 0.25, 0.9, 0.91], [1.0, 0.0, 0.0, 1.0])
+    K(a, "senOuch", "opacity", [0.24, 0.25, 0.9, 0.91], [0.0, 1.0, 1.0, 0.0])
+    K(a, "senOuch", "translation", [0.25, 0.35, 0.45, 0.55, 0.65], [[1280.0, 440.0], [1310.0, 440.0], [1260.0, 440.0], [1300.0, 440.0], [1280.0, 440.0]])
+    K(a, "hat", "translation", [0.25, 0.45, 0.7], [[1340.0, 400.0], [1340.0, 320.0], [1340.0, 400.0]])
+    PopText(a, 0.25, "burst_r")
+    m.top.findNode("ovText").translation = [-380, 60]
+    m.top.findNode("ovTextSh").translation = [-372, 68]
+    PlayAnim(a)
+    PlaySfxAt("bonk", 0.25)
+end sub
+
+sub BossFall()
+    SetText("YOU WIN!")
+    a = Anim(3.5)
+    K(a, "kid", "translation", [0.0, 0.3, 0.8], [[940.0, 600.0], [1160.0, 520.0], [700.0, 600.0]])
+    K(a, "sen", "rotation", [0.3, 1.2], [0.0, 12.5])
+    K(a, "sen", "opacity", [1.19, 1.2], [1.0, 0.0])
+    K(a, "senFall", "opacity", [1.19, 1.2], [0.0, 1.0])
+    K(a, "senFall", "scale", [1.2, 1.35, 1.5], [[1.3, 0.6], [0.9, 1.15], [1.0, 1.0]])
+    K(a, "hat", "translation", [0.3, 1.1], [[1340.0, 400.0], [1800.0, -260.0]])
+    K(a, "hat", "rotation", [0.3, 1.1], [0.0, 9.0])
+    PopText(a, 1.3, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("bonk", 0.3)
+    PlaySfxAt("boing", 1.2)
+    PlaySfxAt("cheer", 1.3)
+end sub
+
+' ---------- celebrations ----------
+
+sub PlayCelebration(scene as integer, text as string)
+    StopAnims()
+    ClearOverlay()
+    scene = scene mod 4
+    SetText(UCase(text))
+    a = Anim(3.0)
+    K(a, "ovDim", "opacity", [0.0, 0.2], [0.0, 0.35])
+    if scene = 0
+        K(a, "cannon", "opacity", [0.0], [1.0])
+        K(a, "cannon", "translation", [0.0, 0.1, 0.3], [[40.0, 780.0], [0.0, 820.0], [40.0, 780.0]])
+        for i = 0 to 29
+            x = 200.0 + Rnd(1600)
+            y = 40.0 + Rnd(360)
+            id = "cf" + i.ToStr()
+            K(a, id, "opacity", [0.0], [1.0])
+            K(a, id, "translation", [0.05, 0.6, 3.0], [[300.0, 820.0], [x, y], [x + Rnd(200) - 100, 1200.0]])
+            K(a, id, "rotation", [0.05, 3.0], [0.0, 6.0 + Rnd(12)])
+        end for
+        PopText(a, 0.3, "")
+    else if scene = 1
+        K(a, "kickKid", "opacity", [0.0], [1.0])
+        K(a, "kickKid", "translation", [0.2, 1.6], [[-400.0, 560.0], [2200.0, 160.0]])
+        K(a, "kickKid", "rotation", [0.2, 1.6], [0.0, 0.5])
+        PopText(a, 0.8, "burst_y")
+    else if scene = 2
+        ids = ["fw0", "fw1", "fw2", "fw0", "fw1"]
+        starts = [0.1, 0.5, 0.9, 1.5, 1.9]
+        ' Each firework bursts twice; keys must rise in time, so build one track per node.
+        for n = 0 to 2
+            id = "fw" + n.ToStr()
+            t1 = starts[n]
+            if n < 2
+                t2 = starts[n + 3]
+                K(a, id, "scale", [t1, t1 + 0.4, t2 - 0.01, t2, t2 + 0.4], [[0.1, 0.1], [1.3, 1.3], [1.3, 1.3], [0.1, 0.1], [1.3, 1.3]])
+                K(a, id, "opacity", [t1, t1 + 0.01, t1 + 0.5, t2, t2 + 0.01, t2 + 0.6], [0.0, 1.0, 0.0, 0.0, 1.0, 0.0])
+            else
+                K(a, id, "scale", [t1, t1 + 0.4], [[0.1, 0.1], [1.3, 1.3]])
+                K(a, id, "opacity", [t1, t1 + 0.01, t1 + 0.6], [0.0, 1.0, 0.0])
+            end if
+        end for
+        PopText(a, 0.2, "")
+    else
+        m.top.findNode("rig").translation = [1200, -60]
+        K(a, "rig", "opacity", [0.0], [1.0])
+        K(a, "rig", "rotation", [0.0, 0.8, 1.6, 2.4], [-1.0, 0.35, -0.2, 0.1])
+        K(a, "kickKid", "opacity", [0.0], [1.0])
+        K(a, "kickKid", "translation", [0.0, 0.8, 1.4], [[700.0, 640.0], [900.0, 260.0], [700.0, 640.0]])
+        PopText(a, 0.8, "burst_y")
+    end if
+    PlayAnim(a)
+    PlaySfxAt("fanfare", 0.0)
+end sub
+
+' ---------- sound ----------
+
+sub InitSounds()
+    m.sfx = {}
+    names = ["kick", "cheer", "crack", "bat", "boing", "snap", "whoosh", "bonk", "fanfare", "ding"]
+    for each n in names
+        s = CreateObject("roSGNode", "SoundEffect")
+        s.uri = "pkg:/sounds/" + n + ".wav"
+        s.volume = 80
+        m.sfx[n] = s
+        m.top.appendChild(s)
+    end for
+    m.music = CreateObject("roSGNode", "Audio")
+    m.top.appendChild(m.music)
+    m.musicName = ""
+    m.musicDucked = false
+end sub
+
+sub PlaySfx(name as string)
+    s = m.sfx[name]
+    if s <> invalid then s.control = "play"
+end sub
+
+sub PlaySfxAt(name as string, t as float)
+    if t <= 0.01
+        PlaySfx(name)
+        return
+    end if
+    tm = CreateObject("roSGNode", "Timer")
+    tm.duration = t
+    tm.repeat = false
+    tm.addFields({ sfx: name })
+    tm.observeField("fire", "onSfxTimer")
+    m.top.appendChild(tm)
+    m.sfxTimers.push(tm)
+    tm.control = "start"
+end sub
+
+sub onSfxTimer(evt as object)
+    tm = evt.getRoSGNode()
+    if tm = invalid then return
+    PlaySfx(tm.sfx)
+    m.top.removeChild(tm)
+end sub
+
+sub PlayMusic(name as string)
+    if name = m.musicName then return
+    m.musicName = name
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = "pkg:/sounds/music_" + name + ".mp3"
+    content.streamFormat = "mp3"
+    m.music.content = content
+    m.music.loop = true
+    if not m.musicDucked then m.music.control = "play"
+end sub
+
+' The phone mic hears the TV, so music pauses while it listens.
+sub SetMusicDuck(on as boolean)
+    if on = m.musicDucked then return
+    m.musicDucked = on
+    if m.musicName = "" then return
+    if on
+        m.music.control = "pause"
+    else if m.music.state = "paused"
+        m.music.control = "resume"
+    else
+        m.music.control = "play"
+    end if
+end sub

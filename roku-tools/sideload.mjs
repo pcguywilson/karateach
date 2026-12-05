@@ -17,7 +17,7 @@ if (!ip || !pass) {
 const zipPath = path.join(os.tmpdir(), "karateach-roku.zip");
 if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 
-const tar = spawnSync("tar.exe", ["-a", "-c", "-f", zipPath, "-C", channelDir, "manifest", "source", "components", "images"], {
+const tar = spawnSync(path.join(process.env.SystemRoot || "C:\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", zipPath, "-C", channelDir, ...["manifest", "source", "components", "images", "sounds"].filter((p) => fs.existsSync(path.join(channelDir, p)))], {
   stdio: "inherit",
   windowsHide: true,
 });
