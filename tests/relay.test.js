@@ -1,0 +1,50 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fixture } from "../js/snapshot.js";
+import { corsFor, decideStore, isValidCode, PAGES_ORIGIN } from "../relay/src/room.js";
+
+function body(snapshot) {
+  return JSON.stringify(snapshot);
+}
+
+test("code format is 4-6 uppercase letters or digits", () => {
+  assert.equal(isValidCode("AB12"), true);
+  assert.equal(isValidCode("ABC123"), true);
+  assert.equal(isValidCode("ABC"), false);
+  assert.equal(isValidCode("ABCDEFG"), false);
+  assert.equal(isValidCode("ab12"), false);
+  assert.equal(isValidCode("AB-2"), false);
+});
+
+test("rev must increase", () => {
+  const first = decideStore(null, body(fixture));
+  assert.equal(first.ok, true);
+  const older = decideStore(first.snapshot, body({ ...fixture, rev: 1 }));
+  assert.equal(older.ok, false);
+  assert.equal(older.status, 409);
+  const newer = decideStore(first.snapshot, body({ ...fixture, rev: 2 }));
+  assert.equal(newer.ok, true);
+  assert.equal(newer.snapshot.rev, 2);
+});
+
+test("rejects an invalid snapshot and an oversized body", () => {
+  const bad = decideStore(null, body({ ...fixture, screen: "nope" }));
+  assert.equal(bad.ok, false);
+  assert.equal(bad.status, 400);
+  const huge = decideStore(null, "x".repeat(8192));
+  assert.equal(huge.ok, false);
+  assert.equal(huge.status, 413);
+});
+
+test("CORS allows the Pages origin on POST and anyone on GET", () => {
+  const postOk = corsFor("POST", PAGES_ORIGIN);
+  assert.equal(postOk.ok, true);
+  assert.equal(postOk.headers["Access-Control-Allow-Origin"], PAGES_ORIGIN);
+  const postNo = corsFor("POST", "https://example.com");
+  assert.equal(postNo.ok, false);
+  const getAny = corsFor("GET", null);
+  assert.equal(getAny.ok, true);
+  assert.equal(getAny.headers["Access-Control-Allow-Origin"], "*");
+  const getOther = corsFor("GET", "https://example.com");
+  assert.equal(getOther.ok, true);
+});

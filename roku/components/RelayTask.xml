@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="RelayTask" extends="Task">
+    <interface>
+        <field id="relayUrl" type="string" />
+        <field id="roomCode" type="string" />
+        <field id="snapshotJson" type="string" />
+        <field id="statusText" type="string" />
+    </interface>
+    <script type="text/brightscript" uri="pkg:/components/RelayTask.brs" />
+</component>

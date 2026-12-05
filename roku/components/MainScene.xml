@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<component name="MainScene" extends="Scene" focusable="true">
+    <script type="text/brightscript" uri="pkg:/source/config.brs" />
+    <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
+    <children>
+        <Rectangle id="bg" width="1920" height="1080" color="0x101820FF" />
+        <Label id="codeLabel" translation="[80,36]" width="1760" height="140" horizAlign="center" />
+        <Label id="waitLabel" translation="[80,180]" width="1760" height="70" horizAlign="center" />
+        <Label id="prompt" translation="[80,270]" width="1760" height="140" wrap="true" horizAlign="center" />
+        <Label id="card1" translation="[120,440]" width="800" height="200" wrap="true" />
+        <Label id="card2" translation="[1000,440]" width="800" height="200" wrap="true" />
+        <Label id="card3" translation="[120,680]" width="800" height="200" wrap="true" />
+        <Label id="card4" translation="[1000,680]" width="800" height="200" wrap="true" />
+        <Label id="banner" translation="[80,900]" width="1760" height="80" horizAlign="center" />
+        <Label id="status" translation="[80,990]" width="1760" height="50" horizAlign="center" />
+    </children>
+</component>
