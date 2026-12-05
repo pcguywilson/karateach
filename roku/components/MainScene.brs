@@ -12,6 +12,7 @@ sub init()
     m.curGame = ""
     m.curScreen = ""
     m.qStart = invalid
+    m.pushes = 0
     m.qDur = 0
     m.tileLay = ""
 
@@ -225,6 +226,7 @@ sub Render(x as object)
         ClearOverlay()
     end if
     m.curScreen = s
+    RenderHud(x)
 
     if s = "menu"
         RenderMenu(x)
@@ -242,7 +244,6 @@ sub Render(x as object)
     else if s = "sum"
         RenderSummary(x)
     end if
-    RenderHud(x)
 end sub
 
 ' ---------- menu ----------
@@ -312,6 +313,8 @@ sub RenderHud(x as object)
     m.top.findNode("pairKid").uri = uri
     if m.kickKid <> invalid then m.kickKid.uri = uri
     m.top.findNode("hudName").text = Txt(h.n)
+    m.pushes = Num(h.right, 0)
+    if m.pushes > 7 then m.pushes = 7
     m.top.findNode("hudCoins").text = Txt(h.coins)
     qt = Num(h.qt, 0)
     hp = Num(h.hp, -1)
@@ -375,6 +378,25 @@ sub SetupGame(g as string)
         bat.scaleRotateCenter = [30, 36]
         bat.rotation = 1.0
         PlayMusic("baseball")
+    else if g = "basketball"
+        m.bg.uri = "pkg:/images/bg_gym.png"
+        NewPoster(m.props, "hoop", "pkg:/images/hoop.png", 1420, 330, 260, 310)
+        NewPoster(m.props, "bball", "pkg:/images/basketball.png", 1180, 700, 90, 90)
+        PlayMusic("soccer")
+    else if g = "sumo"
+        m.bg.uri = "pkg:/images/bg_sumo.png"
+        NewPoster(m.props, "foe", "pkg:/images/keeper.png", 1000, 380, 300, 340)
+        PlayMusic("dojo")
+    else if g = "dodgeball"
+        m.bg.uri = "pkg:/images/bg_court.png"
+        NewPoster(m.props, "foe", "pkg:/images/keeper.png", 1360, 380, 300, 340)
+        NewPoster(m.props, "dball", "pkg:/images/dodgeball.png", 1380, 460, 90, 90)
+        PlayMusic("soccer")
+    else if g = "kart"
+        m.bg.uri = "pkg:/images/bg_track.png"
+        NewPoster(m.props, "rival", "pkg:/images/kart_rival.png", 900, 690, 340, 240)
+        NewPoster(m.props, "kart", "pkg:/images/kart_kid.png", 200, 790, 340, 240)
+        PlayMusic("baseball")
     else if g = "boss"
         m.bg.uri = "pkg:/images/bg_boss.png"
         NewPoster(m.props, "sen", "pkg:/images/sensei.png", 1280, 440, 420, 520)
@@ -394,6 +416,7 @@ sub ResetProps()
     m.kid.rotation = 0
     m.kid.opacity = 1
     m.kid.scale = [1, 1]
+    m.kid.visible = true
     if g = "soccer"
         m.kid.translation = [330, 620]
         SetT("keeper", 840, 440, 0)
@@ -417,6 +440,22 @@ sub ResetProps()
         SetT("bb", 1390, 560, 0)
         m.top.findNode("bb").opacity = 0
         m.top.findNode("bb").scale = [1, 1]
+    else if g = "basketball"
+        m.kid.translation = [1060, 600]
+        SetT("bball", 1180, 700, 0)
+        m.top.findNode("bball").scale = [1, 1]
+    else if g = "sumo"
+        m.kid.translation = [640, 340]
+        SetT("foe", 1000 + m.pushes * 70, 380, 0)
+    else if g = "dodgeball"
+        m.kid.translation = [300, 340]
+        SetT("foe", 1360, 380, 0)
+        SetT("dball", 1380, 460, 0)
+        m.top.findNode("dball").opacity = 1
+    else if g = "kart"
+        m.kid.visible = false
+        SetT("rival", 900, 690, 0)
+        SetT("kart", 200, 790, 0)
     else if g = "boss"
         m.kid.translation = [940, 600]
         SetT("sen", 1280, 440, 0)
@@ -440,6 +479,9 @@ function TileRects(g as string, lay as string) as object
     if lay = "pick4"
         if g = "soccer"
             return [[780, 296, 360, 120], [110, 470, 400, 150], [1410, 470, 400, 150], [780, 742, 360, 120]]
+        end if
+        if g = "kart"
+            return [[30, 330, 450, 170], [500, 330, 450, 170], [970, 330, 450, 170], [1440, 330, 450, 170]]
         end if
         return [[40, 600, 440, 170], [500, 600, 440, 170], [40, 800, 440, 170], [500, 800, 440, 170]]
     else if lay = "pick2"

@@ -177,6 +177,14 @@ sub PlayHit(g as string, k as string, ok as integer, lay as string)
         HomeRun()
     else if g = "boards" or g = "revenge"
         BoardBreak(ok)
+    else if g = "basketball"
+        Swish()
+    else if g = "kart"
+        Boost()
+    else if g = "sumo"
+        SumoPush()
+    else if g = "dodgeball"
+        Dodge()
     else
         SetText("YES!")
         a = Anim(1.6)
@@ -245,6 +253,62 @@ sub HomeRun()
     PlaySfxAt("whoosh", 0.0)
     PlaySfxAt("bat", 0.5)
     PlaySfxAt("cheer", 0.65)
+end sub
+
+sub Swish()
+    SetText("SWISH!")
+    a = Anim(2.0)
+    K(a, "kid", "translation", [0.0, 0.2, 0.45], [[1060.0, 600.0], [1060.0, 540.0], [1060.0, 600.0]])
+    K(a, "bball", "translation", [0.2, 0.6, 0.9, 1.1], [[1180.0, 700.0], [1360.0, 260.0], [1505.0, 470.0], [1505.0, 640.0]])
+    K(a, "bball", "rotation", [0.2, 1.1], [0.0, -10.0])
+    K(a, "bball", "scale", [0.2, 0.9], [[1.0, 1.0], [0.8, 0.8]])
+    PopText(a, 0.95, "burst_y")
+    m.top.findNode("ovText").translation = [-300, 120]
+    m.top.findNode("ovTextSh").translation = [-292, 128]
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.2)
+    PlaySfxAt("ding", 0.95)
+    PlaySfxAt("cheer", 1.0)
+end sub
+
+sub Boost()
+    SetText("BOOST!")
+    a = Anim(2.0)
+    K(a, "kart", "translation", [0.0, 0.25, 1.0, 1.6, 2.0], [[200.0, 790.0], [150.0, 790.0], [1300.0, 770.0], [1500.0, 790.0], [1500.0, 790.0]])
+    K(a, "kart", "rotation", [0.25, 0.4, 1.0], [0.0, 0.08, 0.0])
+    K(a, "rival", "rotation", [0.6, 0.75, 0.9, 1.05], [0.0, 0.15, -0.1, 0.0])
+    K(a, "rival", "translation", [0.6, 1.2], [[900.0, 690.0], [820.0, 690.0]])
+    PopText(a, 0.5, "burst_r")
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.25)
+    PlaySfxAt("cheer", 0.7)
+end sub
+
+sub SumoPush()
+    SetText("PUSH!")
+    fx = 1000.0 + (m.pushes - 1) * 70
+    tx = 1000.0 + m.pushes * 70
+    a = Anim(1.8)
+    K(a, "kid", "translation", [0.0, 0.25, 0.7, 1.2], [[640.0, 340.0], [720.0, 340.0], [tx - 300, 340.0], [640.0, 340.0]])
+    K(a, "foe", "translation", [0.25, 0.7], [[fx, 380.0], [tx, 380.0]])
+    K(a, "foe", "rotation", [0.25, 0.45, 0.7], [0.0, -0.2, 0.0])
+    PopText(a, 0.3, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("bonk", 0.25)
+    PlaySfxAt("cheer", 0.4)
+end sub
+
+sub Dodge()
+    SetText("DODGE!")
+    a = Anim(2.0)
+    K(a, "dball", "translation", [0.0, 0.5, 0.8, 1.3], [[1380.0, 460.0], [380.0, 560.0], [300.0, 640.0], [1420.0, 400.0]])
+    K(a, "kid", "translation", [0.2, 0.45, 0.75], [[300.0, 340.0], [300.0, 120.0], [300.0, 340.0]])
+    K(a, "foe", "rotation", [1.25, 1.4, 1.6], [0.0, -0.5, 0.0])
+    PopText(a, 0.45, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.0)
+    PlaySfxAt("bonk", 1.3)
+    PlaySfxAt("cheer", 1.35)
 end sub
 
 sub BossHit()

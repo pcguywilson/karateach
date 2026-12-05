@@ -406,7 +406,99 @@ function bgMenu() {
   return BG(`<rect width="1920" height="1080" fill="#1e5bd8"/>${dots}`);
 }
 
+
+function hoop() {
+  let net = "";
+  for (let i = 0; i < 6; i++) net += `<path d="M${70 + i * 26} 250 L${92 + i * 18} 360" stroke="#fff" stroke-width="5"/>`;
+  return S(320, 380, `
+    <rect x="20" y="20" width="280" height="200" rx="10" fill="#fff"/>
+    <rect x="100" y="90" width="120" height="90" fill="none" stroke="#e8453c" stroke-width="10"/>
+    ${net}
+    <path d="M92 360 L228 360" stroke="#fff" stroke-width="5"/>
+    <ellipse cx="160" cy="250" rx="100" ry="18" fill="none" stroke="${INK}" stroke-width="18"/>
+    <ellipse cx="160" cy="250" rx="100" ry="18" fill="none" stroke="#f58a1f" stroke-width="10"/>
+  `);
+}
+function basketball() {
+  return S(110, 110, `<circle cx="55" cy="55" r="46" fill="#f58a1f"/><path d="M9 55 L101 55 M55 9 L55 101 M22 22 Q55 55 22 88 M88 22 Q55 55 88 88" fill="none" stroke-width="5"/>`);
+}
+function kart(driver) {
+  const head = driver === "kid"
+    ? `<circle cx="150" cy="70" r="46" fill="${SKIN}"/><path d="M104 66 Q110 20 150 22 Q194 22 196 66 Z" fill="#e8453c"/><rect x="100" y="56" width="100" height="16" rx="6" fill="#bdf3ff"/>`
+    : `<ellipse cx="150" cy="76" rx="50" ry="54" fill="#22303f"/><ellipse cx="150" cy="92" rx="32" ry="34" fill="#fff"/><circle cx="134" cy="66" r="7" fill="#fff" stroke-width="4"/><circle cx="166" cy="66" r="7" fill="#fff" stroke-width="4"/><path d="M140 84 L150 98 L160 84Z" fill="#f58a1f"/>`;
+  const body = driver === "kid" ? "#1e5bd8" : "#8a96a8";
+  return S(340, 240, `
+    ${head}
+    <path d="M30 150 L80 110 L270 110 L320 150 L320 190 L30 190 Z" fill="${body}"/>
+    <rect x="250" y="80" width="20" height="40" fill="#e5e5e5"/>
+    <circle cx="80" cy="196" r="34" fill="#22303f"/><circle cx="80" cy="196" r="12" fill="#e5e5e5"/>
+    <circle cx="270" cy="196" r="34" fill="#22303f"/><circle cx="270" cy="196" r="12" fill="#e5e5e5"/>
+    <text x="175" y="170" text-anchor="middle" font-family="Arial Black,Arial" font-size="40" fill="#fff" stroke="none">${driver === "kid" ? "1" : "2"}</text>
+  `);
+}
+function bgGym() {
+  let planks = "";
+  for (let i = 0; i < 24; i++) planks += `<rect x="${i * 80}" y="640" width="80" height="440" fill="${i % 2 ? "#e0a95f" : "#e9b874"}"/>`;
+  return BG(`
+    <rect width="1920" height="1080" fill="#3c4f73"/>
+    <rect y="80" width="1920" height="40" fill="#ffd23f"/>
+    <rect y="560" width="1920" height="80" fill="#2b3a55"/>
+    ${planks}
+    <path d="M0 640 L1920 640" stroke="${INK}" stroke-width="8"/>
+    <ellipse cx="1380" cy="1000" rx="420" ry="90" fill="none" stroke="#fff" stroke-width="10"/>
+  `);
+}
+function bgTrack() {
+  let curb = "";
+  for (let x = 0; x < 1920; x += 80) curb += `<rect x="${x}" y="600" width="40" height="30" fill="#e8453c"/><rect x="${x + 40}" y="600" width="40" height="30" fill="#fff"/><rect x="${x}" y="1040" width="40" height="30" fill="#fff"/><rect x="${x + 40}" y="1040" width="40" height="30" fill="#e8453c"/>`;
+  let trees = "";
+  for (let x = 60; x < 1920; x += 220) trees += `<circle cx="${x}" cy="470" r="70" fill="#3daa4a" stroke="${INK}" stroke-width="8"/><rect x="${x - 12}" y="530" width="24" height="60" fill="#7a4a21" stroke="${INK}" stroke-width="6"/>`;
+  return BG(`
+    <rect width="1920" height="1080" fill="#4cc3ff"/>
+    <ellipse cx="300" cy="200" rx="160" ry="60" fill="#fff"/><ellipse cx="1500" cy="160" rx="200" ry="70" fill="#fff"/>
+    <rect y="380" width="1920" height="220" fill="#8be07f"/>
+    ${trees}
+    <rect y="630" width="1920" height="410" fill="#5d6670"/>
+    <path d="M0 835 L1920 835" stroke="#fff" stroke-width="10" stroke-dasharray="80 60"/>
+    ${curb}
+  `);
+}
+
+function dodgeball() {
+  return S(110, 110, `<circle cx="55" cy="55" r="46" fill="#e8453c"/><path d="M30 34 Q46 22 62 26" fill="none" stroke="#ffffff" stroke-width="8" opacity=".7"/>`);
+}
+function bgSumo() {
+  return BG(`
+    <rect width="1920" height="1080" fill="#7a4a21"/>
+    <rect y="0" width="1920" height="300" fill="#5a3418"/>
+    <path d="M200 0 L200 120 Q960 220 1720 120 L1720 0" fill="#e8453c" stroke="${INK}" stroke-width="10"/>
+    <path d="M200 120 L230 300 M1720 120 L1690 300" stroke="#ffd23f" stroke-width="14"/>
+    <ellipse cx="960" cy="760" rx="900" ry="300" fill="#e0c088" stroke="${INK}" stroke-width="10"/>
+    <ellipse cx="960" cy="740" rx="700" ry="220" fill="none" stroke="#fff8e7" stroke-width="18"/>
+    <path d="M900 700 L900 780 M1020 700 L1020 780" stroke="#fff8e7" stroke-width="12"/>
+  `);
+}
+function bgCourt() {
+  return BG(`
+    <rect width="1920" height="1080" fill="#4cc3ff"/>
+    <rect y="200" width="1920" height="380" fill="#ffd23f"/>
+    <rect y="580" width="1920" height="500" fill="#1e5bd8"/>
+    <path d="M960 580 L960 1080" stroke="#fff" stroke-width="12"/>
+    <path d="M0 580 L1920 580" stroke="${INK}" stroke-width="10"/>
+    <circle cx="960" cy="830" r="140" fill="none" stroke="#fff" stroke-width="10"/>
+  `);
+}
+
 const ASSETS = {
+  dodgeball: [110, 110, dodgeball],
+  bg_sumo: [1920, 1080, bgSumo],
+  bg_court: [1920, 1080, bgCourt],
+  hoop: [320, 380, hoop],
+  basketball: [110, 110, basketball],
+  kart_kid: [340, 240, () => kart("kid")],
+  kart_rival: [340, 240, () => kart("rival")],
+  bg_gym: [1920, 1080, bgGym],
+  bg_track: [1920, 1080, bgTrack],
   kid_yellow: [300, 420, () => kid("yellow")],
   kid_orange: [300, 420, () => kid("orange")],
   kid_green: [300, 420, () => kid("green")],

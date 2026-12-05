@@ -11,10 +11,10 @@ export const GAMES = [
   { id: "soccer", name: "Soccer Penalty Kicks", layout: "pick4", built: true },
   { id: "boards", name: "Board Breaking", layout: "pick2", built: true },
   { id: "baseball", name: "Baseball Batting", layout: "say", built: true },
-  { id: "basketball", name: "Basketball Free Throws", layout: "pick4", built: false },
-  { id: "kart", name: "Go-Kart Race", layout: "pick4", built: false },
-  { id: "sumo", name: "Sumo Push", layout: "pick2", built: false },
-  { id: "dodgeball", name: "Dodgeball", layout: "pick2", built: false },
+  { id: "basketball", name: "Basketball Free Throws", layout: "pick4", built: true },
+  { id: "kart", name: "Go-Kart Race", layout: "pick4", built: true },
+  { id: "sumo", name: "Sumo Push", layout: "pick2", built: true },
+  { id: "dodgeball", name: "Dodgeball", layout: "pick2", built: true },
   { id: "ninja", name: "Ninja Stars", layout: "pick4", built: false },
 ];
 
@@ -22,7 +22,7 @@ const QUESTIONS_PER_GAME = 7;
 const BOSS_HP = 6;
 const TIME_NORMAL = 8000;
 const TIME_BOSS = 5000;
-const HIT_MS = { soccer: 2000, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
+const HIT_MS = { sumo: 1800, dodgeball: 2000, basketball: 2000, kart: 2000, soccer: 2000, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
 const MISS_MS = 3200;
 const CELE_MS = 3000;
 const STORE_KEY = "karateach-v1";
