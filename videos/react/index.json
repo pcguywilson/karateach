@@ -1,1 +1,10 @@
-{}
+{
+ "soccer": {
+  "right": [
+   {
+    "file": "videos/react/soccer-right-1.mp4",
+    "secs": 5
+   }
+  ]
+ }
+}

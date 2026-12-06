@@ -51,8 +51,9 @@ for (const f of fs.existsSync(rawDir) ? fs.readdirSync(rawDir).sort() : []) {
     "-c:v", "libx264", "-profile:v", "high", "-level", "4.0", "-preset", "slow", "-crf", "26", "-maxrate", "2500k", "-bufsize", "5000k",
     "-c:a", "aac", "-b:a", "96k", "-ac", "2",
   );
-  if (audio) args.push("-af", "loudnorm=I=-18:TP=-2:LRA=11");
-  else args.push("-shortest", "-map", "0:v:0", "-map", "1:a:0");
+  // 0:V skips cover-art pictures some apps (Grok) put in the file.
+  if (audio) args.push("-map", "0:V:0", "-map", "0:a:0", "-af", "loudnorm=I=-18:TP=-2:LRA=11");
+  else args.push("-shortest", "-map", "0:V:0", "-map", "1:a:0");
   args.push("-movflags", "+faststart", out);
   const r = spawnSync("ffmpeg", args, { encoding: "utf8" });
   if (r.status !== 0) console.log(`FAILED ${f}: ${r.stderr}`);
