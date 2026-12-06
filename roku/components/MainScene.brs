@@ -674,6 +674,8 @@ end sub
 sub RenderReveal(x as object)
     ShowOnly("reveal")
     StopTimer()
+    StopAnims()
+    ClearOverlay()
     rv = x.rv
     if rv = invalid then return
     lang = Txt(rv.lang)

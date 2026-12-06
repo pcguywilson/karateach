@@ -5,7 +5,7 @@ import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor } from "./engine.js";
 import { matchesAnswer, parsePick } from "./voice.js";
 import { Link } from "./link.js";
-import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip } from "./speech.js";
+import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip, PAUSE } from "./speech.js";
 import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
@@ -273,14 +273,21 @@ function answerParts(q) {
   const term = termById(q.termId);
   if (term.kind === "fact") return [[term.a, "en", clipName(term, "en")]];
   if (q.speak.lang === "en") return [[term.en, "en", clipName(term, "en")]];
+  // The word, its meaning, then the word slowly and once more at normal speed.
+  const lang = q.speak.lang;
+  const word = [term[lang], lang, clipName(term, lang)];
   return [
-    [term[q.speak.lang], q.speak.lang, clipName(term, q.speak.lang)],
+    word,
     [term.en, "en", clipName(term, "en")],
+    [PAUSE, 500],
+    [term[lang], lang, clipName(term, lang, true)],
+    [PAUSE, 700],
+    word,
   ];
 }
 
 function preloadAnswer(q) {
-  for (const [, , clip] of answerParts(q)) preloadClip(clip);
+  for (const [, , clip] of answerParts(q)) if (clip) preloadClip(clip);
 }
 
 function armTimer() {

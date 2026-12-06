@@ -3,6 +3,7 @@
 The CSV is the only source of truth: each row's "file", "voice" and "text to speak"
 columns say what to make. Existing files are skipped unless --force is given.
 To fix one clip, edit its "text to speak" cell, delete the MP3 and run again.
+A row's "rate" cell (such as -45% for the slow copies) overrides --rate.
 
     pip install edge-tts
     python make_clips.py audio/RECORDING-LIST.csv [--force] [--rate=-10%] [--no-polish]
@@ -62,7 +63,7 @@ async def make_one(row, force, rate, do_polish):
     tmp_path = out_path + ".part"
     for attempt in range(1, RETRIES + 1):
         try:
-            await synthesize(row["text to speak"], row["voice"], tmp_path, rate)
+            await synthesize(row["text to speak"], row["voice"], tmp_path, (row.get("rate") or "").strip() or rate)
             if os.path.getsize(tmp_path) == 0:
                 raise RuntimeError("empty file")
             os.replace(tmp_path, out_path)

@@ -1,12 +1,14 @@
 # Karateach voice clips
 
-189 clips: 45 Korean, 61 Japanese, 83 English.
+295 clips: 45 Korean, 61 Japanese, 83 English.
 
 Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.
 
 Paste the **Speak** text into the TTS tool. Korean and Japanese are written in Hangul and kana because the voices read those far better than romaji. **Sounds like** is a guide for checking each one by ear. If a clip doesn't match how the class says it, try the handbook spelling instead.
 
-Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English en-US-AnaNeural (a kid-friendly voice). Slightly slower than normal reads best for a learner, around rate -10%.
+Each Korean and Japanese word also has a slow copy in `ko-slow` and `ja-slow` (rate column in the CSV).
+
+Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English en-US-AndrewNeural. Slightly slower than normal reads best for a learner, around rate -10%.
 
 ## Korean
 

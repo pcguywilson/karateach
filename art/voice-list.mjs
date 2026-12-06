@@ -130,7 +130,7 @@ const JA = {
 // TTS voice reading the Hangul may not match what the class says.
 const CHECK = new Set(["E Kwon", "Chukyo Marki", "Tauset", "Yauset", "Yaudul", "Yaul", "Keoitskei"]);
 
-const VOICE = { ko: "ko-KR-SunHiNeural", ja: "ja-JP-NanamiNeural", en: "en-US-AnaNeural" };
+const VOICE = { ko: "ko-KR-SunHiNeural", ja: "ja-JP-NanamiNeural", en: "en-US-AndrewNeural" };
 const rows = [];
 const missing = [];
 for (const term of TERMS) {
@@ -152,6 +152,15 @@ for (const term of TERMS) {
       like: hit ? hit[1] : "",
       note: `${term.en}${CHECK.has(word) ? " (check by ear against class)" : ""}`,
     });
+    rows.push({
+      file: clipName(term, lang, true),
+      lang,
+      speak: hit ? hit[0] : word,
+      handbook: word,
+      like: hit ? hit[1] : "",
+      note: `${term.en}, slow`,
+      rate: "-45%",
+    });
   }
   rows.push({ file: clipName(term, "en"), lang: "en", speak: `${term.en}.`, handbook: term.en, like: "", note: "English meaning" });
 }
@@ -164,21 +173,22 @@ if (missing.length) {
 }
 
 const csvCell = (v) => `"${String(v).replace(/"/g, '""')}"`;
-const header = ["file", "language", "voice", "text to speak", "handbook spelling", "sounds like", "note"];
-const csv = [header, ...rows.map((r) => [r.file, r.lang, VOICE[r.lang], r.speak, r.handbook, r.like, r.note])]
+const header = ["file", "language", "voice", "text to speak", "handbook spelling", "sounds like", "note", "rate"];
+const csv = [header, ...rows.map((r) => [r.file, r.lang, VOICE[r.lang], r.speak, r.handbook, r.like, r.note, r.rate || ""])]
   .map((r) => r.map(csvCell).join(","))
   .join("\r\n");
 fs.writeFileSync(path.join(outDir, "RECORDING-LIST.csv"), "﻿" + csv + "\r\n");
 
-const count = (l) => rows.filter((r) => r.lang === l).length;
+const count = (l) => rows.filter((r) => r.lang === l && !r.rate).length;
 let md = `# Karateach voice clips\n\n${rows.length} clips: ${count("ko")} Korean, ${count("ja")} Japanese, ${count("en")} English.\n\n`;
 md += "Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.\n\n";
 md += "Paste the **Speak** text into the TTS tool. Korean and Japanese are written in Hangul and kana because the voices read those far better than romaji. **Sounds like** is a guide for checking each one by ear. If a clip doesn't match how the class says it, try the handbook spelling instead.\n\n";
-md += `Suggested voices: Korean ${VOICE.ko}, Japanese ${VOICE.ja}, English ${VOICE.en} (a kid-friendly voice). Slightly slower than normal reads best for a learner, around rate -10%.\n\n`;
+md += "Each Korean and Japanese word also has a slow copy in `ko-slow` and `ja-slow` (rate column in the CSV).\n\n";
+md += `Suggested voices: Korean ${VOICE.ko}, Japanese ${VOICE.ja}, English ${VOICE.en}. Slightly slower than normal reads best for a learner, around rate -10%.\n\n`;
 for (const [lang, title] of [["ko", "Korean"], ["ja", "Japanese"], ["en", "English"]]) {
   md += `## ${title}\n\n| File | Speak | Handbook | Sounds like | Note |\n|---|---|---|---|---|\n`;
-  for (const r of rows.filter((x) => x.lang === lang)) md += `| ${r.file.replace("audio/", "")} | ${r.speak} | ${r.handbook} | ${r.like} | ${r.note} |\n`;
+  for (const r of rows.filter((x) => x.lang === lang && !x.rate)) md += `| ${r.file.replace("audio/", "")} | ${r.speak} | ${r.handbook} | ${r.like} | ${r.note} |\n`;
   md += "\n";
 }
 fs.writeFileSync(path.join(outDir, "RECORDING-LIST.md"), md);
-console.log(`${rows.length} clips (ko ${count("ko")}, ja ${count("ja")}, en ${count("en")})`);
+console.log(`${rows.length} clips (ko ${count("ko")}, ja ${count("ja")}, en ${count("en")}, plus ${rows.filter((r) => r.rate).length} slow)`);

@@ -184,6 +184,11 @@ export async function speak(parts) {
   hush();
   const gen = speakGen;
   for (const [text, lang, clip] of parts) {
+    if (text === PAUSE) {
+      await new Promise((r) => setTimeout(r, lang));
+      if (gen !== speakGen) return;
+      continue;
+    }
     const played = await playClip(clip);
     if (gen !== speakGen) return;
     if (played) continue;
@@ -207,7 +212,10 @@ export function hush() {
 }
 
 // File names for recorded clips, shared with the recording list generator.
-export function clipName(term, lang) {
+export function clipName(term, lang, slow = false) {
   const base = term.id.replace(":", "-");
-  return `audio/${lang}/${base}.mp3`;
+  return `audio/${lang}${slow ? "-slow" : ""}/${base}.mp3`;
 }
+
+// A pause between spoken parts.
+export const PAUSE = "__pause__";
