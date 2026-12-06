@@ -29,8 +29,10 @@ export function poolsFor(testId) {
 // Picks which term comes next.
 // - main pool is about 75% of questions, review about 25%
 // - a term does not repeat until the rest of its pool has been seen
-// - a missed term comes back 2 or 3 questions later
+// - a missed term comes back 2 or 3 questions later, at most MAX_RETURNS times a game
 // - terms in missWeights appear an extra time per deck
+export const MAX_RETURNS = 2;
+
 export class Picker {
   constructor(testId, { rng = Math.random, missWeights = {} } = {}) {
     this.rng = rng;
@@ -39,7 +41,14 @@ export class Picker {
     this.pools = pools;
     this.decks = { main: [], review: [] };
     this.returning = [];
+    this.returned = {};
     this.recent = [];
+  }
+
+  // A new game: missed words may come back again.
+  newGame() {
+    this.returning = [];
+    this.returned = {};
   }
 
   refill(which) {
@@ -76,6 +85,8 @@ export class Picker {
 
   missed(term) {
     if (this.returning.some((r) => r.id === term.id)) return;
+    if ((this.returned[term.id] || 0) >= MAX_RETURNS) return;
+    this.returned[term.id] = (this.returned[term.id] || 0) + 1;
     this.returning.push({ id: term.id, due: 2 + Math.floor(this.rng() * 2) });
   }
 }
@@ -116,11 +127,12 @@ function distractTerms(term, lang, count, rng) {
 
 // layout: "pick4", "pick2" or "say".
 // Returns { termId, kind, prompt, sub, lang, answer, accept, choices, correct, speak }
-export function makeQuestion(term, layout, rng = Math.random) {
+export function makeQuestion(term, layout, rng = Math.random, ways = {}) {
   const n = layout === "pick4" ? 4 : 2;
   if (term.kind === "fact") {
     const base = {
       termId: term.id,
+      way: "fact",
       prompt: term.q,
       lang: "en",
       answer: term.a,
@@ -133,12 +145,14 @@ export function makeQuestion(term, layout, rng = Math.random) {
     return { ...base, kind: "pick", sub: "Pick the answer", choices, correct: choices.indexOf(term.a) };
   }
 
-  const lang = pickOne(langsOf(term), rng);
+  const way = pickWay(term, layout, ways, rng);
+  const lang = way.lang;
   const foreign = term[lang];
   const speak = { text: foreign, lang, en: term.en };
-  if (layout === "say") {
+  if (way.dir === "say") {
     return {
       termId: term.id,
+      way: way.key,
       kind: "say",
       prompt: foreign,
       sub: `${LANG_NAME[lang]}. What does it mean? Say it!`,
@@ -150,13 +164,13 @@ export function makeQuestion(term, layout, rng = Math.random) {
       speak,
     };
   }
-  // Pick It: mostly English shown, pick the Korean or Japanese. Sometimes the other way.
-  const toForeign = rng() < 0.7;
-  if (toForeign) {
+  if (way.dir === "toForeign") {
+    // English shown, pick the Korean or Japanese.
     const wrong = distractTerms(term, lang, n - 1, rng);
     const choices = shuffle([foreign, ...wrong], rng);
     return {
       termId: term.id,
+      way: way.key,
       kind: "pick",
       prompt: term.en,
       sub: `Which one is ${LANG_NAME[lang]}?`,
@@ -172,6 +186,7 @@ export function makeQuestion(term, layout, rng = Math.random) {
   const choices = shuffle([term.en, ...wrong], rng);
   return {
     termId: term.id,
+    way: way.key,
     kind: "pick",
     prompt: foreign,
     sub: `${LANG_NAME[lang]}. What does it mean?`,
@@ -184,6 +199,58 @@ export function makeQuestion(term, layout, rng = Math.random) {
   };
 }
 
+// The ways a word can be asked. Each one is tracked on its own, so a word gets
+// asked every way: Korean to English, English to Korean, the same for Japanese,
+// and saying the meaning out loud.
+export const WAY_NAMES = {
+  "ko>en": "Korean → English",
+  "en>ko": "English → Korean",
+  "ja>en": "Japanese → English",
+  "en>ja": "English → Japanese",
+  "say-ko": "Say it (Korean)",
+  "say-ja": "Say it (Japanese)",
+  fact: "Question",
+};
+
+export function waysFor(term, layout = "pick4") {
+  if (term.kind === "fact") return [{ key: "fact", dir: "fact", lang: "en" }];
+  const out = [];
+  for (const lang of langsOf(term)) {
+    if (layout === "say") out.push({ key: `say-${lang}`, dir: "say", lang });
+    else {
+      out.push({ key: `${lang}>en`, dir: "toEn", lang });
+      out.push({ key: `en>${lang}`, dir: "toForeign", lang });
+    }
+  }
+  return out;
+}
+
+// All the ways a word can be asked in any game, for the word list.
+export function allWays(term) {
+  return term.kind === "fact" ? waysFor(term) : waysFor(term, "pick4").concat(waysFor(term, "say"));
+}
+
+// The least practised way first: a way never asked comes before one he missed,
+// and a missed way comes before one he already knows.
+// ways: the word's record, { "ko>en": { right, wrong }, ... }.
+export function pickWay(term, layout, ways = {}, rng = Math.random) {
+  const options = waysFor(term, layout);
+  const score = (w) => {
+    const r = ways[w.key] || { right: 0, wrong: 0 };
+    return r.right + r.wrong * 0.6 + rng() * 0.5;
+  };
+  let best = options[0];
+  let bestScore = Infinity;
+  for (const w of options) {
+    const sc = score(w);
+    if (sc < bestScore) {
+      best = w;
+      bestScore = sc;
+    }
+  }
+  return best;
+}
+
 // Say It fallback: two English tiles, the right one and one other.
 export function sayFallback(question, rng = Math.random) {
   const term = termById(question.termId);
@@ -191,7 +258,8 @@ export function sayFallback(question, rng = Math.random) {
   if (term.kind === "fact") wrong = shuffle(term.wrong, rng)[0];
   else wrong = distractTerms(term, "en", 1, rng)[0];
   const choices = shuffle([question.answer, wrong], rng);
-  return { ...question, kind: "pick", sub: "Say left or right", choices, correct: choices.indexOf(question.answer) };
+  const way = term.kind === "fact" ? "fact" : `${question.lang}>en`;
+  return { ...question, way, kind: "pick", sub: "Say left or right", choices, correct: choices.indexOf(question.answer) };
 }
 
 export function starsFor(right, total) {
@@ -241,6 +309,7 @@ export function nextMatchQuestion(board) {
     termId: term.id,
     kind: "pick",
     prompt: foreign,
+    way: `${lang}>en`,
     sub: `${LANG_NAME[lang]}. Throw a star at its meaning!`,
     lang,
     answer: term.en,

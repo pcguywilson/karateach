@@ -48,3 +48,26 @@ test("CORS allows the Pages origin on POST and anyone on GET", () => {
   const getOther = corsFor("GET", "https://example.com");
   assert.equal(getOther.ok, true);
 });
+
+import { decidePlayer, playerKey } from "../relay/src/room.js";
+import { mergePlayers } from "../js/cloud.js";
+
+test("saved players: key from name, newer copies only", () => {
+  assert.equal(playerKey("Conor W."), "conorw");
+  const body = (o) => JSON.stringify({ name: "Conor", updated: 10, coins: 5, ...o });
+  assert.equal(decidePlayer("conor", null, body()).ok, true);
+  assert.equal(decidePlayer("conor", { updated: 10 }, body()).status, 409);
+  assert.equal(decidePlayer("other", null, body()).status, 400);
+  assert.equal(decidePlayer("con/or", null, body()).status, 404);
+  assert.equal(decidePlayer("conor", null, JSON.stringify({ name: "Conor" })).status, 400);
+});
+
+test("merging saved players keeps the phone's id and takes the newer copy", () => {
+  const local = [{ id: "p1", name: "Conor", updated: 5, coins: 1 }];
+  assert.equal(mergePlayers(local, [{ name: "conor", updated: 9, coins: 50 }]), true);
+  assert.equal(local[0].id, "p1");
+  assert.equal(local[0].coins, 50);
+  assert.equal(mergePlayers(local, [{ name: "Conor", updated: 3, coins: 0 }]), false);
+  mergePlayers(local, [{ name: "Dad", updated: 1, coins: 2 }]);
+  assert.equal(local.length, 2);
+});

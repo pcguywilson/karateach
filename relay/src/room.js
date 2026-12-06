@@ -23,7 +23,7 @@ export function corsFor(method, origin) {
       ok: true,
       headers: {
         "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
       },
     };
@@ -34,7 +34,7 @@ export function corsFor(method, origin) {
     headers: allowed
       ? {
           "Access-Control-Allow-Origin": PAGES_ORIGIN,
-          "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+          "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
           "Access-Control-Allow-Headers": "Content-Type",
           Vary: "Origin",
         }
@@ -61,4 +61,36 @@ export function decideStore(prev, rawText) {
     return { ok: false, status: 409, error: "rev is not newer" };
   }
   return { ok: true, status: 200, snapshot: next };
+}
+
+// Saved players: one record per player name in a room, so a new phone can pick up
+// a player's coins, stars and word scores by name.
+export const MAX_PLAYER_BYTES = 131072;
+const KEY_RE = /^[a-z0-9]{1,24}$/;
+
+export function playerKey(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
+}
+
+export function isValidPlayerKey(key) {
+  return typeof key === "string" && KEY_RE.test(key);
+}
+
+// prev is the stored record or null. Stores only a player whose name matches the key
+// and whose updated time is newer than what is stored.
+export function decidePlayer(key, prev, rawText) {
+  if (!isValidPlayerKey(key)) return { ok: false, status: 404, error: "bad player key" };
+  if (byteLength(rawText) >= MAX_PLAYER_BYTES) return { ok: false, status: 413, error: "player is too large" };
+  let next;
+  try {
+    next = JSON.parse(rawText);
+  } catch {
+    return { ok: false, status: 400, error: "body is not JSON" };
+  }
+  if (!next || typeof next !== "object" || typeof next.name !== "string" || playerKey(next.name) !== key) {
+    return { ok: false, status: 400, error: "name does not match key" };
+  }
+  if (typeof next.updated !== "number") return { ok: false, status: 400, error: "updated must be a number" };
+  if (prev && !(next.updated > prev.updated)) return { ok: false, status: 409, error: "not newer" };
+  return { ok: true, status: 200, player: next };
 }

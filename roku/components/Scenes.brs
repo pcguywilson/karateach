@@ -228,21 +228,28 @@ end sub
 
 sub SoccerGoal(ok as integer)
     if ok < 0 or ok > 3 then ok = 0
-    targets = [[912.0, 400.0], [600.0, 540.0], [1220.0, 540.0], [912.0, 640.0]]
-    dives = [[[840.0, 520.0], 0.0], [[1080.0, 470.0], -0.7], [[600.0, 470.0], 0.7], [[840.0, 330.0], 0.0]]
-    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","TOP CORNER!","GOOOAL!"]))
-    a = Anim(2.0)
+    ' Where the ball hits the net (top-left of the 96 px ball; it shrinks around its centre),
+    ' always inside the goal mouth and clear of the answer tiles: top, left, right, bottom.
+    hits = [[918.0, 432.0], [682.0, 442.0], [1142.0, 442.0], [918.0, 552.0]]
+    ' The keeper always dives the wrong way, so the ball is never hidden behind him.
+    dives = [[[1090.0, 500.0], -0.6], [[1090.0, 480.0], -0.7], [[590.0, 480.0], 0.7], [[590.0, 500.0], 0.6]]
+    hit = hits[ok]
+    apexX = (900.0 + hit[0]) / 2
+    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","IN THE NET!","GOOOAL!"]))
+    a = Anim(2.4)
     K(a, "kid", "translation", [0.0, 0.2, 0.5], [[330.0, 620.0], [420.0, 600.0], [380.0, 620.0]])
     K(a, "kid", "rotation", [0.0, 0.15, 0.4], [0.0, 0.2, 0.0])
-    K(a, "ball", "translation", [0.2, 0.7], [[900.0, 900.0], targets[ok]])
-    K(a, "ball", "scale", [0.2, 0.7], [[1.0, 1.0], [0.55, 0.55]])
-    K(a, "ball", "rotation", [0.2, 0.7], [0.0, -9.0])
-    K(a, "keeper", "translation", [0.3, 0.65], [[840.0, 440.0], dives[ok][0]])
-    K(a, "keeper", "rotation", [0.3, 0.65], [0.0, dives[ok][1]])
-    PopText(a, 0.75, "burst_y")
+    ' Kick, a curving flight, into the net, the net gives, then the ball drops inside.
+    K(a, "ball", "translation", [0.2, 0.45, 0.75, 0.85, 1.25], [[900.0, 900.0], [apexX, hit[1] - 60.0], hit, [hit[0], hit[1] + 10.0], [hit[0], 592.0]])
+    K(a, "ball", "scale", [0.2, 0.75, 1.25], [[1.0, 1.0], [0.55, 0.55], [0.55, 0.55]])
+    K(a, "ball", "rotation", [0.2, 0.75, 1.25], [0.0, -10.0, -12.0])
+    K(a, "goal", "scale", [0.7, 0.8, 0.95, 1.1], [[1.0, 1.0], [1.03, 1.06], [0.99, 0.98], [1.0, 1.0]])
+    K(a, "keeper", "translation", [0.3, 0.7], [[840.0, 440.0], dives[ok][0]])
+    K(a, "keeper", "rotation", [0.3, 0.7], [0.0, dives[ok][1]])
+    PopText(a, 0.8, "burst_y")
     PlayAnim(a)
     PlaySfxAt("kick", 0.2)
-    PlaySfxAt("cheer", 0.75)
+    PlaySfxAt("cheer", 0.8)
 end sub
 
 sub BoardBreak(side as integer)

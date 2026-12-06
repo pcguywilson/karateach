@@ -139,3 +139,36 @@ test("saying the word on a tile picks it, even through English hearing", async (
   assert.equal(matchChoice(["banana"], ["Dan", "Gup", "Kyu", "Kata"]), -1);
   assert.equal(matchChoice(["hello there"], ["Low Block", "Rising Block"]), -1);
 });
+
+test("a missed word comes back at most twice a game", () => {
+  const picker = new Picker("bluestripe", { rng: seeded(11) });
+  const term = picker.next();
+  let returns = 0;
+  for (let i = 0; i < 40; i++) {
+    const t = picker.next();
+    if (t.id === term.id && picker.returned[term.id] > returns) returns = picker.returned[term.id];
+    if (t.id === term.id || i === 0) picker.missed(term);
+  }
+  assert.ok((picker.returned[term.id] || 0) <= 2);
+  picker.newGame();
+  picker.missed(term);
+  assert.equal(picker.returned[term.id], 1);
+});
+
+test("each way gets asked: least practised way first", () => {
+  const term = TERMS.find((x) => x.kind === "term" && x.ko && x.ja);
+  const ways = {};
+  const seen = new Set();
+  const rng = seeded(4);
+  for (let i = 0; i < 4; i++) {
+    const q = makeQuestion(term, "pick4", rng, ways);
+    seen.add(q.way);
+    const w = ways[q.way] || (ways[q.way] = { right: 0, wrong: 0 });
+    w.right += 1;
+  }
+  assert.deepEqual([...seen].sort(), ["en>ja", "en>ko", "ja>en", "ko>en"]);
+  const say = makeQuestion(term, "say", rng, ways);
+  assert.ok(say.way.startsWith("say-"));
+  const fb = sayFallback(say, rng);
+  assert.equal(fb.way, `${say.lang}>en`);
+});

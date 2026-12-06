@@ -6,7 +6,7 @@
 // Set that host in roku/source/config.brs (RelayUrl) and in the phone page.
 // This file does not deploy itself. Shawn runs the command above.
 
-import { corsFor, decideStore, isValidCode } from "./room.js";
+import { corsFor, decideStore, decidePlayer, isValidCode } from "./room.js";
 
 export class Room {
   constructor(ctx, env) {
@@ -16,6 +16,9 @@ export class Room {
     ctx.blockConcurrencyWhile(async () => {
       ctx.storage.sql.exec(
         "CREATE TABLE IF NOT EXISTS room_state (id INTEGER PRIMARY KEY CHECK (id = 1), body TEXT NOT NULL, rev INTEGER NOT NULL)"
+      );
+      ctx.storage.sql.exec(
+        "CREATE TABLE IF NOT EXISTS players (key TEXT PRIMARY KEY, body TEXT NOT NULL, updated INTEGER NOT NULL)"
       );
     });
   }
@@ -56,6 +59,9 @@ export class Room {
       if (!cors.ok) return new Response("origin not allowed", { status: 403, headers: cors.headers });
       return new Response(null, { status: 204, headers: cors.headers });
     }
+
+    const pm = url.pathname.match(/\/players(?:\/([^/]+))?$/);
+    if (pm) return this.players(request, method, pm[1] || "", cors);
 
     if (method === "GET" && url.pathname.endsWith("/ws")) {
       if (request.headers.get("Upgrade") !== "websocket") {
@@ -99,10 +105,33 @@ export class Room {
 
     return new Response("method not allowed", { status: 405, headers: cors.headers });
   }
+
+  // GET /players lists every saved player; PUT /players/<key> saves one; DELETE removes it.
+  async players(request, method, key, cors) {
+    const json = { ...cors.headers, "Content-Type": "application/json" };
+    if (method === "GET" && !key) {
+      const rows = this.ctx.storage.sql.exec("SELECT body FROM players ORDER BY key").toArray();
+      return new Response(`[${rows.map((r) => r.body).join(",")}]`, { status: 200, headers: json });
+    }
+    if (!cors.ok) return new Response("origin not allowed", { status: 403, headers: cors.headers });
+    if (method === "PUT" && key) {
+      const row = this.ctx.storage.sql.exec("SELECT body FROM players WHERE key = ?", key).toArray()[0];
+      const decision = decidePlayer(key, row ? JSON.parse(row.body) : null, await request.text());
+      if (!decision.ok) return new Response(decision.error, { status: decision.status, headers: cors.headers });
+      const body = JSON.stringify(decision.player);
+      this.ctx.storage.sql.exec("INSERT OR REPLACE INTO players (key, body, updated) VALUES (?, ?, ?)", key, body, decision.player.updated);
+      return new Response(body, { status: 200, headers: json });
+    }
+    if (method === "DELETE" && key) {
+      this.ctx.storage.sql.exec("DELETE FROM players WHERE key = ?", key);
+      return new Response(null, { status: 204, headers: cors.headers });
+    }
+    return new Response("method not allowed", { status: 405, headers: cors.headers });
+  }
 }
 
 function roomCode(pathname) {
-  const match = pathname.match(/^\/rooms\/([A-Za-z0-9]{4,6})(?:\/ws)?$/);
+  const match = pathname.match(/^\/rooms\/([A-Za-z0-9]{4,6})(?:\/ws|\/players(?:\/[a-z0-9]{1,24})?)?$/);
   if (!match) return null;
   return match[1].toUpperCase();
 }

@@ -2,9 +2,10 @@
 // speech and profiles. The TV only draws the snapshot this file sends.
 
 import { BELTS, beltIndex } from "./terms.js";
-import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED } from "./engine.js";
+import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED, allWays, WAY_NAMES } from "./engine.js";
 import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
+import { fetchPlayers, pushPlayer, deletePlayer as deleteSaved, mergePlayers, playerKey } from "./cloud.js";
 import { Ear, canListen, speak, hush as hushPhone, clipName, unlockAudio, preloadClip, PAUSE, soundCheck, setSpeakSink, clipMs } from "./speech.js";
 import { OPENING, FINALE, PIECES, midFor, wonFor, storyClip, nextVideo } from "./story.js";
 import { HOWTO, howtoClip } from "./howto.js";
@@ -32,7 +33,7 @@ const SPEEDS = {
 function speed() {
   return SPEEDS[store.speed] || SPEEDS.relaxed;
 }
-const HIT_MS = { sumo: 1800, dodgeball: 2000, basketball: 2000, kart: 2000, soccer: 2000, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
+const HIT_MS = { sumo: 1800, dodgeball: 2000, basketball: 2000, kart: 2000, soccer: 2400, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
 const MISS_MS = 3200;
 const CELE_MS = 3000;
 const STORE_KEY = "karateach-v1";
@@ -48,8 +49,34 @@ function loadStore() {
 }
 
 const store = loadStore();
-function save() {
+function writeStore() {
   localStorage.setItem(STORE_KEY, JSON.stringify(store));
+}
+function save() {
+  const p = player();
+  if (p) {
+    p.updated = Date.now();
+    pushPlayer(store.code, p);
+  }
+  writeStore();
+}
+
+// Players saved on the relay by name: a new phone picks them up, and this phone's
+// players are uploaded if the relay has none or an older copy.
+let cloudPlayers = [];
+async function syncPlayers() {
+  const list = await fetchPlayers(store.code);
+  cloudPlayers = list;
+  const changed = mergePlayers(store.players, list);
+  for (const p of store.players) {
+    const r = list.find((x) => playerKey(x.name) === playerKey(p.name));
+    if (!r || (p.updated || 0) > (r.updated || 0)) {
+      if (!p.updated) p.updated = Date.now();
+      pushPlayer(store.code, p, 0);
+    }
+  }
+  writeStore();
+  if (changed && S && S.screen !== "play") render();
 }
 
 function player() {
@@ -102,6 +129,7 @@ link.setCode(store.code);
 const ear = new Ear();
 
 let S = { screen: store.code ? (player() ? "games" : "players") : "connect" };
+setTimeout(syncPlayers, 0);
 let timers = [];
 let evId = 0;
 let qid = 0;
@@ -252,6 +280,7 @@ function startGame(gameId) {
   S.ev = null;
   S.q = null;
   S.screen = "play";
+  if (!isRevenge) S.session.picker.newGame();
   const story = p.story || (p.story = {});
   if (!story.opening && !isRevenge) {
     story.opening = true;
@@ -263,6 +292,14 @@ function startGame(gameId) {
 
 // ----- story breaks -----
 let storyId = 0;
+// Story clips made in Grok (videos/story, narration mixed in) replace the cartoon
+// version of a scene when one exists.
+let storyVideos = {};
+fetch("videos/story/index.json", { cache: "no-cache" })
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((j) => (storyVideos = j || {}))
+  .catch(() => {});
+
 function playStory(scene, then) {
   clearTimers();
   ear.stop();
@@ -270,6 +307,14 @@ function playStory(scene, then) {
   const sess = S.sess;
   S.phase = "story";
   S.story = { scene, then, sess };
+  const clip = storyVideos[scene.id];
+  if (clip) {
+    hush();
+    tv({ s: "video", g: sess ? sess.game : "", vid: { id: ++storyId, url: new URL(clip.file, PAGE_BASE).href, full: true } });
+    render();
+    later(clip.secs * 1000 + 1500, finishStory);
+    return;
+  }
   tv({ s: "story", g: sess ? sess.game : "", st: { ...scene.tv, id: ++storyId, cap: scene.cap || scene.text } });
   render();
   const t0 = Date.now();
@@ -362,7 +407,8 @@ function nextQuestion() {
   if (sess.layout === "match") q = nextMatch(sess);
   else {
     const term = sess.list ? termById(sess.list[sess.qn - 1]) : S.session.picker.next();
-    q = makeQuestion(term, pickLayout(sess));
+    const m = player().mastery[term.id];
+    q = makeQuestion(term, pickLayout(sess), Math.random, (m && m.ways) || {});
   }
   q.tries = 0;
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
@@ -532,11 +578,17 @@ function tap(i) {
   judge(i === S.q.correct, i);
 }
 
-function record(term, right) {
+function record(term, right, way) {
   const p = player();
   const m = p.mastery[term] || { right: 0, wrong: 0, last: null };
   if (right) m.right += 1;
   else m.wrong += 1;
+  if (way) {
+    const ways = m.ways || (m.ways = {});
+    const w = ways[way] || (ways[way] = { right: 0, wrong: 0 });
+    if (right) w.right += 1;
+    else w.wrong += 1;
+  }
   m.last = right;
   p.mastery[term] = m;
   const w = p.missWeights[term] || 0;
@@ -579,7 +631,7 @@ function judge(right, pick) {
   clearTimers();
   S.phase = "result";
   const p = player();
-  record(q.termId, right);
+  record(q.termId, right, q.way);
   if (sess.board && q.answer && !sess.board.matched.includes(q.answer)) sess.board.matched.push(q.answer);
   if (right) {
     sess.right += 1;
@@ -655,6 +707,11 @@ function override() {
     m.wrong = Math.max(0, m.wrong - 1);
     m.right += 1;
     m.last = true;
+    const w = m.ways && S.q.way && m.ways[S.q.way];
+    if (w) {
+      w.wrong = Math.max(0, w.wrong - 1);
+      w.right += 1;
+    }
   }
   if (p.missWeights[term]) {
     p.missWeights[term] -= 1;
@@ -932,6 +989,11 @@ function render() {
     return;
   }
 
+  if (S.screen === "words") {
+    m.innerHTML = wordsScreen();
+    return;
+  }
+
   if (S.screen === "settings") {
     m.innerHTML = `
       <h2>Grown-up settings</h2>
@@ -947,12 +1009,53 @@ function render() {
         .join("")}</div>
       <button class="big" data-act="testSound">🔊 Test sound on the phone</button>
       <p class="hint" id="soundReport"></p>
+      <button class="big" data-act="words">📋 Words and scores</button>
       <button class="big" data-act="toConnect">Change TV code</button>
       <button class="big" data-act="deletePlayer">Delete ${p ? esc(p.name) : "player"}</button>
       <p class="hint">Hold the Karateach logo during a question or a miss to mark the answer right.</p>
       <button class="big go" data-act="closeSettings">Close</button>`;
     return;
   }
+}
+
+// Grown-up word list: every word of a test, with how often each way of asking it
+// was answered right and wrong. Phone only.
+function wordsScreen() {
+  const p = player();
+  const belt = S.wordsBelt || (p && p.test) || "bluestripe";
+  const tabs = BELTS.filter((b) => b.playable)
+    .map((b) => `<button class="chip ${b.id === belt ? "sel" : ""}" data-act="wordsBelt" data-id="${b.id}">${b.name}</button>`)
+    .join("");
+  const { main, review } = poolsFor(belt);
+  const mastery = (p && p.mastery) || {};
+  const rows = main
+    .map((term) => {
+      const m = mastery[term.id] || { right: 0, wrong: 0, last: null, ways: {} };
+      const mastered = m.right >= 2 && m.last === true;
+      const name =
+        term.kind === "fact"
+          ? `<div><b>${esc(term.q)}</b><small>${esc(term.a)}</small></div>`
+          : `<div><b>${esc(term.en)}</b><small>${[term.ko && `🇰🇷 ${esc(term.ko)}`, term.ja && `🇯🇵 ${esc(term.ja)}`].filter(Boolean).join(" · ")}</small></div>`;
+      const ways = allWays(term)
+        .map((w) => {
+          const r = (m.ways || {})[w.key];
+          const cls = !r ? "none" : r.wrong > r.right ? "bad" : r.right > 0 ? "good" : "none";
+          return `<span class="way ${cls}">${WAY_NAMES[w.key]} <i>${r ? `✓${r.right} ✗${r.wrong}` : "not yet"}</i></span>`;
+        })
+        .join("");
+      return `<div class="word ${mastered ? "done" : ""}">
+        <div class="wtop">${name}<span class="tally">${mastered ? "⭐ " : ""}✓${m.right} ✗${m.wrong}</span></div>
+        <div class="ways">${ways}</div></div>`;
+    })
+    .join("");
+  const prog = testProgress(belt, mastery);
+  return `
+    <h2>Words and scores</h2>
+    <div class="chips">${tabs}</div>
+    <p class="center">${p ? esc(p.name) + " · " : ""}${prog.done}/${prog.total} mastered</p>
+    <p class="hint">These are the new words for this test. A word is mastered (⭐) after 2 right answers with the latest one right. Each line under a word is one way of asking it; the game asks the least practised way first. About 1 in 4 questions also reviews the ${review.length} words from earlier belts.</p>
+    ${rows}
+    <button class="big go" data-act="closeWords">Back</button>`;
 }
 
 // Settings checkboxes, kept before the settings screen redraws.
@@ -1002,6 +1105,7 @@ function onAct(act, el) {
       link.setCode(code);
       save();
       S.screen = player() ? "games" : "players";
+      syncPlayers();
       return render();
     }
     case "player":
@@ -1020,7 +1124,19 @@ function onAct(act, el) {
     case "createPlayer": {
       const name = document.querySelector("#nameIn").value;
       if (!name.trim()) return toast("Type a name");
-      newPlayer(name, document.querySelector("#beltIn").value);
+      const key = playerKey(name);
+      const mine = store.players.find((x) => playerKey(x.name) === key);
+      const saved = cloudPlayers.find((x) => playerKey(x.name) === key);
+      if (mine) {
+        store.current = mine.id;
+        writeStore();
+        toast(`Welcome back, ${mine.name}!`);
+      } else if (saved) {
+        mergePlayers(store.players, [saved]);
+        store.current = store.players.find((x) => playerKey(x.name) === key).id;
+        writeStore();
+        toast(`Found ${saved.name}'s saved progress!`);
+      } else newPlayer(name, document.querySelector("#beltIn").value);
       S.session = null;
       S.screen = "games";
       return render();
@@ -1068,6 +1184,7 @@ function onAct(act, el) {
     case "deletePlayer":
       if (!p || !confirm(`Delete ${p.name}?`)) return;
       store.players = store.players.filter((x) => x.id !== p.id);
+      deleteSaved(store.code, p.name);
       store.current = null;
       save();
       S.screen = "players";
@@ -1085,6 +1202,17 @@ function onAct(act, el) {
       return render();
     case "testSound":
       return testSound();
+    case "words":
+      keepChecks();
+      S.wordsBelt = null;
+      S.screen = "words";
+      return render();
+    case "wordsBelt":
+      S.wordsBelt = el.dataset.id;
+      return render();
+    case "closeWords":
+      S.screen = "settings";
+      return render();
     case "closeSettings":
       store.unlockAll = document.querySelector("#unlockAll").checked;
       store.music = document.querySelector("#musicOn").checked;

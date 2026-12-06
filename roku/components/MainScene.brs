@@ -472,7 +472,16 @@ sub ResetProps()
         SetT("keeper", 840, 440, 0)
         SetT("ball", 900, 900, 0)
         n = m.top.findNode("ball")
-        if n <> invalid then n.scale = [1, 1]
+        if n <> invalid then
+            n.scale = [1, 1]
+            n.rotation = 0
+            n.scaleRotateCenter = [48, 48]
+        end if
+        n = m.top.findNode("goal")
+        if n <> invalid then
+            n.scale = [1, 1]
+            n.scaleRotateCenter = [400, 168]
+        end if
     else if g = "boards" or g = "revenge"
         m.kid.translation = [810, 560]
         for side = 0 to 1
