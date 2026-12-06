@@ -11,6 +11,7 @@ export class Ear {
     this.onHeard = null; // (texts[], isFinal) => void
     this.onState = null; // (listening:boolean) => void
     this.restartTimer = null;
+    this.onDenied = null; // () => void, when the mic is not allowed
   }
 
   start(onHeard) {
@@ -33,7 +34,13 @@ export class Ear {
       if (this.onHeard && this.want) this.onHeard(texts, res.isFinal);
     };
     rec.onstart = () => this.onState && this.onState(true);
-    rec.onerror = () => {};
+    rec.onerror = (e) => {
+      // Mic blocked: stop asking again and again, and let the page fall back to Tap.
+      if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+        this.want = false;
+        if (this.onDenied) this.onDenied();
+      }
+    };
     rec.onend = () => {
       this.rec = null;
       this.onState && this.onState(false);
@@ -103,11 +110,39 @@ function sayOne(text, lang) {
   });
 }
 
-// Speaks a list of [text, lang] parts in order. Foreign parts are skipped when the
-// phone has no voice for that language.
+// Recorded clips live in audio/<lang>/<name>.mp3. A clip that is missing or fails
+// falls back to the phone's own voice.
+let clipPlayer = null;
+const missingClips = new Set();
+
+function playClip(url) {
+  return new Promise((resolve) => {
+    if (!url || typeof Audio === "undefined" || missingClips.has(url)) return resolve(false);
+    const a = new Audio(url);
+    clipPlayer = a;
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      if (clipPlayer === a) clipPlayer = null;
+      resolve(ok);
+    };
+    a.onended = () => finish(true);
+    a.onerror = () => {
+      missingClips.add(url);
+      finish(false);
+    };
+    setTimeout(() => finish(true), 8000);
+    a.play().catch(() => finish(false));
+  });
+}
+
+// Speaks a list of [text, lang, clip] parts in order. The clip plays when it exists;
+// otherwise the phone voice reads the text, skipping foreign parts it has no voice for.
 export async function speak(parts) {
-  if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-  for (const [text, lang] of parts) {
+  hush();
+  for (const [text, lang, clip] of parts) {
+    if (await playClip(clip)) continue;
     if (lang !== "en" && !hasVoice(lang)) continue;
     await sayOne(String(text).replace(/[()]/g, ""), lang);
   }
@@ -115,4 +150,16 @@ export async function speak(parts) {
 
 export function hush() {
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
+  if (clipPlayer) {
+    try {
+      clipPlayer.pause();
+    } catch {}
+    clipPlayer = null;
+  }
+}
+
+// File names for recorded clips, shared with the recording list generator.
+export function clipName(term, lang) {
+  const base = term.id.replace(":", "-");
+  return `audio/${lang}/${base}.mp3`;
 }

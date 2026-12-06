@@ -17,8 +17,45 @@ const INK = "#14213d";
 const SKIN = "#f5c9a0";
 const SW = 8;
 
-const S = (w, h, body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><g stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round">${body}</g></svg>`;
+// Sticker look: glossy shine from the top left, a white sticker edge and a soft shadow.
+let fid = 0;
+const S = (w, h, body, { sticker = true } = {}) => {
+  const id = `st${fid++}`;
+  const pad = Math.round(Math.max(w, h) * 0.06) + 8;
+  const filter = sticker
+    ? `<defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="${Math.max(4, Math.round(Math.max(w, h) / 60))}" result="blur"/>
+        <feSpecularLighting in="blur" surfaceScale="5" specularConstant="0.9" specularExponent="22" lighting-color="#ffffff" result="spec">
+          <fePointLight x="${-w}" y="${-h * 1.2}" z="${Math.max(w, h) * 1.6}"/>
+        </feSpecularLighting>
+        <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
+        <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="lit"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="${Math.max(5, Math.round(Math.max(w, h) / 70))}" result="fat"/>
+        <feFlood flood-color="#ffffff"/>
+        <feComposite in2="fat" operator="in" result="edge"/>
+        <feGaussianBlur in="fat" stdDeviation="6" result="sblur"/>
+        <feOffset in="sblur" dx="0" dy="${Math.max(5, Math.round(h / 50))}" result="soff"/>
+        <feFlood flood-color="#14213d" flood-opacity="0.38"/>
+        <feComposite in2="soff" operator="in" result="shadow"/>
+        <feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="lit"/></feMerge>
+      </filter></defs>`
+    : "";
+  // Soft per-shape shading: a dark inner edge bottom-right and a light one top-left.
+  const sh = `sh${id}`;
+  const k = Math.max(4, Math.round(Math.max(w, h) / 70));
+  const shade = `<defs><filter id="${sh}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+      <feComponentTransfer in="SourceAlpha" result="inv"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer>
+      <feGaussianBlur in="inv" stdDeviation="${k * 1.6}" result="invb"/>
+      <feOffset in="invb" dx="${-k}" dy="${-k * 1.4}" result="o1"/>
+      <feFlood flood-color="#14213d" flood-opacity="0.32"/><feComposite in2="o1" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="dark"/>
+      <feOffset in="invb" dx="${k}" dy="${k * 1.4}" result="o2"/>
+      <feFlood flood-color="#ffffff" flood-opacity="0.55"/><feComposite in2="o2" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="light"/>
+      <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="dark"/><feMergeNode in="light"/></feMerge>
+    </filter></defs>`;
+  if (sticker) body = body.replace(/<(path|rect|circle|ellipse)([^>]*?)fill="(#[0-9a-fA-F]{3,6})"/g, (m0, tag, mid, col) =>
+    col.toLowerCase() === INK ? m0 : `<${tag}${mid}fill="${col}" filter="url(#${sh})"`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="${-pad} ${-pad} ${w + pad * 2} ${h + pad * 2}">${filter}${sticker ? shade : ""}<g ${sticker ? `filter="url(#${id})"` : ""}><g stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round" stroke-linecap="round">${body}</g></g></svg>`;
+};
 
 const BELTS = {
   yellow: ["#f7d224", null],
@@ -28,42 +65,62 @@ const BELTS = {
   blue: ["#1e5bd8", null],
 };
 
+function eyes(lx, rx, y, size = 1) {
+  const e = (x) => `
+    <ellipse cx="${x}" cy="${y}" rx="${15 * size}" ry="${20 * size}" fill="#ffffff" stroke-width="5"/>
+    <ellipse cx="${x + 2 * size}" cy="${y + 3 * size}" rx="${10 * size}" ry="${14 * size}" fill="#3a2a1a" stroke="none"/>
+    <circle cx="${x + 2 * size}" cy="${y + 4 * size}" r="${5 * size}" fill="${INK}" stroke="none"/>
+    <circle cx="${x - 3 * size}" cy="${y - 4 * size}" r="${4.5 * size}" fill="#ffffff" stroke="none"/>
+    <circle cx="${x + 6 * size}" cy="${y + 9 * size}" r="${2 * size}" fill="#ffffff" stroke="none"/>`;
+  return e(lx) + e(rx);
+}
+
 function kid(belt) {
   const [c, stripe] = BELTS[belt];
   return S(300, 420, `
+    <!-- headband tails -->
+    <path d="M226 96 Q262 92 280 70 M226 104 Q266 116 288 104" fill="none" stroke-width="22"/>
+    <path d="M226 96 Q262 92 280 70 M226 104 Q266 116 288 104" fill="none" stroke="#e8453c" stroke-width="12"/>
     <!-- legs -->
-    <path d="M110 300 L92 392 L138 392 L150 318 L162 392 L208 392 L190 300 Z" fill="#fff"/>
-    <ellipse cx="112" cy="398" rx="32" ry="14" fill="${SKIN}"/>
-    <ellipse cx="188" cy="398" rx="32" ry="14" fill="${SKIN}"/>
-    <!-- arms in guard -->
-    <path d="M100 180 Q52 220 70 262" fill="none" stroke-width="34"/>
-    <path d="M100 180 Q52 220 70 262" fill="none" stroke="#fff" stroke-width="18"/>
-    <path d="M200 180 Q248 220 230 262" fill="none" stroke-width="34"/>
-    <path d="M200 180 Q248 220 230 262" fill="none" stroke="#fff" stroke-width="18"/>
-    <circle cx="70" cy="266" r="22" fill="${SKIN}"/>
-    <circle cx="230" cy="266" r="22" fill="${SKIN}"/>
+    <path d="M104 318 L94 392 L140 392 L150 336 L160 392 L206 392 L196 318 Z" fill="#ffffff"/>
+    <ellipse cx="112" cy="398" rx="30" ry="13" fill="${SKIN}"/>
+    <ellipse cx="188" cy="398" rx="30" ry="13" fill="${SKIN}"/>
     <!-- gi top -->
-    <path d="M98 168 Q150 150 202 168 L212 300 L88 300 Z" fill="#fff"/>
-    <path d="M128 162 L150 222 L172 162" fill="none" stroke-width="6"/>
+    <path d="M96 214 Q150 196 204 214 Q214 270 206 322 L94 322 Q86 270 96 214 Z" fill="#ffffff"/>
+    <path d="M124 208 L150 262 L176 208" fill="none" stroke-width="6"/>
+    <path d="M150 262 L150 300" fill="none" stroke-width="4"/>
     <!-- belt -->
-    <rect x="84" y="262" width="132" height="26" rx="6" fill="${c}"/>
-    ${stripe ? `<rect x="104" y="262" width="16" height="26" fill="${stripe}" stroke-width="4"/>` : ""}
-    <path d="M150 288 L136 330 M150 288 L166 328" stroke="${c}" stroke-width="14"/>
-    <path d="M150 288 L136 330 M150 288 L166 328" fill="none" stroke-width="4" opacity="0"/>
-    <rect x="140" y="268" width="20" height="18" rx="4" fill="${c}"/>
+    <rect x="88" y="290" width="124" height="24" rx="8" fill="${c}"/>
+    ${stripe ? `<rect x="108" y="290" width="14" height="24" fill="${stripe}" stroke-width="4"/>` : ""}
+    <path d="M150 312 L138 350 M150 312 L164 348" stroke-width="20"/>
+    <path d="M150 312 L138 350 M150 312 L164 348" stroke="${c}" stroke-width="10"/>
+    <rect x="138" y="292" width="24" height="20" rx="6" fill="${c}"/>
+    <!-- arms in guard, fists up -->
+    <path d="M102 226 Q60 256 84 290" fill="none" stroke-width="36"/>
+    <path d="M102 226 Q60 256 84 290" fill="none" stroke="#ffffff" stroke-width="22"/>
+    <path d="M198 226 Q240 256 216 290" fill="none" stroke-width="36"/>
+    <path d="M198 226 Q240 256 216 290" fill="none" stroke="#ffffff" stroke-width="22"/>
+    <circle cx="92" cy="286" r="24" fill="${SKIN}"/>
+    <circle cx="208" cy="286" r="24" fill="${SKIN}"/>
+    <path d="M80 280 L100 280 M196 280 L216 280" stroke-width="4"/>
     <!-- head -->
-    <circle cx="150" cy="96" r="66" fill="${SKIN}"/>
-    <path d="M86 92 Q90 26 150 28 Q214 28 216 90 Q196 58 160 62 Q170 46 150 50 Q118 54 104 74 Q96 80 86 92 Z" fill="#5a3418"/>
-    <circle cx="126" cy="100" r="9" fill="${INK}" stroke="none"/>
-    <circle cx="176" cy="100" r="9" fill="${INK}" stroke="none"/>
-    <circle cx="129" cy="97" r="3" fill="#fff" stroke="none"/>
-    <circle cx="179" cy="97" r="3" fill="#fff" stroke="none"/>
-    <path d="M124 128 Q150 152 178 128" fill="#fff" stroke-width="6"/>
-    <circle cx="106" cy="124" r="9" fill="#ff9c9c" stroke="none" opacity=".7"/>
-    <circle cx="196" cy="124" r="9" fill="#ff9c9c" stroke="none" opacity=".7"/>
-    <path d="M110 74 L140 70" stroke-width="6"/><path d="M162 70 L192 74" stroke-width="6"/>
+    <ellipse cx="64" cy="128" rx="14" ry="20" fill="${SKIN}"/>
+    <ellipse cx="236" cy="128" rx="14" ry="20" fill="${SKIN}"/>
+    <ellipse cx="150" cy="118" rx="88" ry="84" fill="${SKIN}"/>
+    <path d="M62 112 Q52 40 104 26 Q112 6 140 16 Q160 0 182 18 Q214 12 222 44 Q252 66 238 112 Q226 78 196 70 Q184 84 160 76 Q140 90 118 78 Q100 92 80 84 Q70 96 62 112 Z" fill="#5a3418"/>
+    <path d="M108 34 Q130 26 150 32" fill="none" stroke="#8a5a30" stroke-width="7"/>
     <!-- headband -->
-    <path d="M86 86 Q150 64 214 86" fill="none" stroke="#e8453c" stroke-width="14"/>
+    <path d="M62 98 Q150 66 238 98" fill="none" stroke-width="26"/>
+    <path d="M62 98 Q150 66 238 98" fill="none" stroke="#e8453c" stroke-width="16"/>
+    <circle cx="150" cy="82" r="11" fill="#ffffff" stroke-width="4"/>
+    <!-- face -->
+    <path d="M100 112 L132 106 M168 106 L200 112" stroke-width="7"/>
+    ${eyes(118, 182, 134)}
+    <ellipse cx="96" cy="160" rx="13" ry="8" fill="#ff8f8f" stroke="none" opacity=".65"/>
+    <ellipse cx="204" cy="160" rx="13" ry="8" fill="#ff8f8f" stroke="none" opacity=".65"/>
+    <path d="M124 166 Q150 196 178 166 Z" fill="#7a1f1f" stroke-width="6"/>
+    <path d="M132 168 L170 168 L168 174 L134 174 Z" fill="#ffffff" stroke="none"/>
+    <path d="M140 182 Q151 188 162 182" fill="none" stroke="#ff7a7a" stroke-width="6"/>
   `);
 }
 
@@ -74,8 +131,10 @@ function heroHead(cx, cy) {
     <circle cx="${cx}" cy="${cy}" r="56" fill="${HERO_SUIT}"/>
     <path d="M${cx - 50} ${cy - 18} Q${cx} ${cy - 40} ${cx + 50} ${cy - 18}" fill="none" stroke-width="6"/>
     <rect x="${cx - 52}" y="${cy - 12}" width="104" height="40" rx="20" fill="${GOGGLE}"/>
-    <circle cx="${cx - 24}" cy="${cy + 8}" r="15" fill="#bdf3ff" stroke-width="6"/>
-    <circle cx="${cx + 24}" cy="${cy + 8}" r="15" fill="#bdf3ff" stroke-width="6"/>
+    <circle cx="${cx - 24}" cy="${cy + 8}" r="19" fill="#bdf3ff" stroke-width="6"/>
+    <circle cx="${cx + 24}" cy="${cy + 8}" r="19" fill="#bdf3ff" stroke-width="6"/>
+    <circle cx="${cx - 31}" cy="${cy}" r="5" fill="#ffffff" stroke="none"/>
+    <circle cx="${cx + 17}" cy="${cy}" r="5" fill="#ffffff" stroke="none"/>
     <circle cx="${cx - 22}" cy="${cy + 8}" r="5" fill="${INK}" stroke="none"/>
     <circle cx="${cx + 26}" cy="${cy + 8}" r="5" fill="${INK}" stroke="none"/>
     <path d="M${cx - 16} ${cy + 38} Q${cx} ${cy + 50} ${cx + 18} ${cy + 36}" fill="none" stroke-width="6"/>`;
@@ -218,6 +277,9 @@ function hat() {
 }
 
 function goal() {
+  return goalSvg();
+}
+function goalSvg() {
   let net = "";
   for (let x = 60; x <= 940; x += 40) net += `<path d="M${x} 60 L${x} 400" stroke="#ffffff" stroke-width="3" opacity=".8"/>`;
   for (let y = 80; y <= 400; y += 40) net += `<path d="M40 ${y} L960 ${y}" stroke="#ffffff" stroke-width="3" opacity=".8"/>`;
@@ -226,7 +288,7 @@ function goal() {
     ${net}
     <path d="M30 410 L30 30 L970 30 L970 410" fill="none" stroke="${INK}" stroke-width="34"/>
     <path d="M30 410 L30 30 L970 30 L970 410" fill="none" stroke="#fff" stroke-width="18"/>
-  `);
+  `, { sticker: false });
 }
 
 function ball() {
@@ -333,61 +395,104 @@ function card(w, h) {
 }
 
 // ----- backgrounds 1920x1080 -----
-const BG = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">${body}</svg>`;
+// Backgrounds share gradients, a soft blur for depth and a vignette.
+const BG = (body) => `<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f8fe8"/><stop offset="1" stop-color="#9fe2ff"/></linearGradient>
+    <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3fae4c"/><stop offset="1" stop-color="#2a8a3a"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9b77a"/><stop offset="1" stop-color="#c98c4c"/></linearGradient>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2a6c"/><stop offset="1" stop-color="#3b5bd8"/></linearGradient>
+    <radialGradient id="vig" cx="0.5" cy="0.45" r="0.75"><stop offset="0.6" stop-color="#14213d" stop-opacity="0"/><stop offset="1" stop-color="#14213d" stop-opacity="0.45"/></radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#ffffff" stop-opacity="0.55"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></linearGradient>
+    <filter id="far"><feGaussianBlur stdDeviation="2.2"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  ${body}
+  <rect width="1920" height="1080" fill="url(#vig)"/>
+</svg>`;
 
-function crowd(y0, rows) {
-  const cols = ["#e8453c", "#ffd23f", "#4cc3ff", "#f58a1f", "#ffffff", "#8be07f", "#b48cff"];
+function crowd(y0, rows, scale = 1) {
+  const cols = ["#e8453c", "#ffd23f", "#4cc3ff", "#f58a1f", "#ffffff", "#8be07f", "#b48cff", "#ff7eb6"];
   let s = "";
-  let k = 0;
+  let k = 7;
   for (let r = 0; r < rows; r++) {
-    for (let x = 20 + (r % 2) * 30; x < 1920; x += 60) {
-      const c = cols[(k++ * 7 + r * 3) % cols.length];
-      s += `<circle cx="${x}" cy="${y0 + r * 52}" r="20" fill="${c}" stroke="${INK}" stroke-width="5"/><rect x="${x - 22}" y="${y0 + r * 52 + 16}" width="44" height="26" rx="10" fill="${c}" stroke="${INK}" stroke-width="5"/>`;
+    const sz = (14 + r * 2.2) * scale;
+    const step = sz * 2.5;
+    const dark = 0.45 - r * 0.07;
+    for (let x = (r % 2) * step / 2 - 10; x < 1940; x += step) {
+      k = (k * 31 + 17) % 997;
+      const c = cols[k % cols.length];
+      const y = y0 + r * sz * 2.3 + (k % 7) - 3;
+      const arms = k % 5 === 0 ? `<path d="M${x - sz} ${y + sz} L${x - sz * 1.6} ${y - sz * 0.6} M${x + sz} ${y + sz} L${x + sz * 1.6} ${y - sz * 0.6}" stroke="${c}" stroke-width="${sz * 0.45}" stroke-linecap="round"/>` : "";
+      s += `${arms}<rect x="${x - sz * 1.1}" y="${y + sz * 0.7}" width="${sz * 2.2}" height="${sz * 1.6}" rx="${sz * 0.6}" fill="${c}"/><circle cx="${x}" cy="${y}" r="${sz * 0.8}" fill="#f2c39b"/>`;
     }
+    s += `<rect x="0" y="${y0 + r * sz * 2.3 - sz}" width="1920" height="${sz * 2.4}" fill="#14213d" opacity="${Math.max(0, dark)}"/>`;
   }
-  return s;
+  return `<g filter="url(#far)">${s}</g>`;
+}
+
+function lights(x, y) {
+  let s = `<rect x="${x - 6}" y="${y}" width="12" height="200" fill="#4a5563"/><rect x="${x - 70}" y="${y - 50}" width="140" height="60" rx="8" fill="#4a5563"/>`;
+  for (let i = 0; i < 4; i++) s += `<circle cx="${x - 48 + i * 32}" cy="${y - 20}" r="12" fill="#fffbe0"/>`;
+  return s + `<ellipse cx="${x}" cy="${y - 20}" rx="180" ry="90" fill="url(#glow)"/>`;
 }
 
 function bgSoccer() {
   let stripes = "";
-  for (let i = 0; i < 8; i++) stripes += `<rect x="0" y="${600 + i * 60}" width="1920" height="60" fill="${i % 2 ? "#3daa4a" : "#4bbd57"}"/>`;
+  for (let i = 0; i < 10; i++) {
+    const x0 = i * 192, x1 = x0 + 192;
+    stripes += `<path d="M${960 + (x0 - 960) * 0.55} 600 L${960 + (x1 - 960) * 0.55} 600 L${960 + (x1 - 960) * 1.6} 1080 L${960 + (x0 - 960) * 1.6} 1080 Z" fill="#ffffff" opacity="${i % 2 ? 0.06 : 0}"/>`;
+  }
   return BG(`
-    <rect width="1920" height="1080" fill="#4cc3ff"/>
-    <rect y="140" width="1920" height="300" fill="#2b3a55"/>
-    ${crowd(180, 5)}
-    <rect y="430" width="1920" height="40" fill="#e8453c" stroke="${INK}" stroke-width="8"/>
-    <rect y="470" width="1920" height="140" fill="#3daa4a"/>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <ellipse cx="300" cy="90" rx="160" ry="40" fill="#ffffff" opacity=".8"/><ellipse cx="1600" cy="70" rx="200" ry="44" fill="#ffffff" opacity=".7"/>
+    ${lights(140, 120)}${lights(1780, 120)}
+    <path d="M0 160 L1920 160 L1920 460 L0 460 Z" fill="#22304d"/>
+    ${crowd(190, 5)}
+    <rect y="420" width="1920" height="48" fill="#e8453c"/>
+    <rect y="420" width="640" height="48" fill="#ffd23f"/><rect x="1280" y="420" width="640" height="48" fill="#4cc3ff"/>
+    <rect y="420" width="1920" height="20" fill="url(#shine)"/>
+    <rect y="468" width="1920" height="612" fill="url(#grass)"/>
     ${stripes}
-    <path d="M0 600 L1920 600" stroke="#fff" stroke-width="10"/>
-    <ellipse cx="960" cy="1010" rx="18" ry="10" fill="#fff"/>
+    <path d="M0 600 L1920 600" stroke="#ffffff" stroke-width="8" opacity=".85"/>
+    <ellipse cx="960" cy="1010" rx="22" ry="9" fill="#ffffff"/>
   `);
 }
 
 function bgDojo() {
   let planks = "";
-  for (let i = 0; i < 16; i++) planks += `<rect x="${i * 120}" y="700" width="120" height="380" fill="${i % 2 ? "#d9a066" : "#e5b07a"}" stroke="#b07a3c" stroke-width="4"/>`;
+  for (let i = -4; i < 20; i++) {
+    const xt = 960 + (i * 120 - 960) * 0.8, xb = 960 + (i * 120 - 960) * 1.5;
+    planks += `<path d="M${xt} 700 L${xt + 96} 700 L${xb + 180} 1080 L${xb} 1080 Z" fill="${i % 2 ? "#e3ad70" : "#d99d5c"}" stroke="#b07a3c" stroke-width="3"/>`;
+  }
   let panels = "";
-  for (let i = 0; i < 8; i++) panels += `<rect x="${i * 240 + 10}" y="60" width="220" height="560" fill="#fff8e7" stroke="#7a4a21" stroke-width="10"/><path d="M${i * 240 + 120} 60 L${i * 240 + 120} 620 M${i * 240 + 10} 340 L${i * 240 + 230} 340" stroke="#7a4a21" stroke-width="6"/>`;
+  for (let i = 0; i < 8; i++) panels += `<rect x="${i * 240 + 10}" y="60" width="220" height="560" fill="#fff3d6"/><path d="M${i * 240 + 120} 60 L${i * 240 + 120} 620 M${i * 240 + 10} 250 L${i * 240 + 230} 250 M${i * 240 + 10} 440 L${i * 240 + 230} 440" stroke="#8a5a30" stroke-width="6"/><rect x="${i * 240 + 10}" y="60" width="220" height="560" fill="none" stroke="#6a3f1c" stroke-width="12"/>`;
   return BG(`
-    <rect width="1920" height="1080" fill="#7a4a21"/>
+    <rect width="1920" height="1080" fill="#6a3f1c"/>
     ${panels}
-    <rect y="620" width="1920" height="80" fill="#5a3418"/>
+    <ellipse cx="960" cy="300" rx="900" ry="320" fill="url(#glow)" opacity=".7"/>
+    <rect y="620" width="1920" height="80" fill="#4a2a12"/>
+    <rect y="700" width="1920" height="380" fill="url(#wood)"/>
     ${planks}
-    <rect x="660" y="90" width="600" height="120" rx="12" fill="#e8453c" stroke="${INK}" stroke-width="8"/>
-    <circle cx="960" cy="150" r="40" fill="#fff" stroke="${INK}" stroke-width="6"/>
+    <rect y="700" width="1920" height="380" fill="url(#shine)" opacity=".6"/>
+    <ellipse cx="960" cy="900" rx="700" ry="120" fill="#ffffff" opacity=".12" filter="url(#soft)"/>
   `);
 }
 
 function bgBaseball() {
   return BG(`
-    <rect width="1920" height="1080" fill="#4cc3ff"/>
-    <rect y="120" width="1920" height="240" fill="#2b3a55"/>
-    ${crowd(150, 4)}
-    <rect y="350" width="1920" height="40" fill="#1e5bd8" stroke="${INK}" stroke-width="8"/>
-    <rect y="390" width="1920" height="690" fill="#3daa4a"/>
-    <path d="M960 1180 L260 640 L960 420 L1660 640 Z" fill="#d9a066" stroke="${INK}" stroke-width="8"/>
-    <path d="M960 1080 L460 700 L960 520 L1460 700 Z" fill="#3daa4a" stroke="${INK}" stroke-width="8"/>
-    <rect x="940" y="590" width="40" height="40" fill="#fff" stroke="${INK}" stroke-width="6" transform="rotate(45 960 610)"/>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    ${lights(200, 110)}${lights(1720, 110)}
+    <rect y="140" width="1920" height="220" fill="#22304d"/>
+    ${crowd(170, 4)}
+    <rect y="350" width="1920" height="44" fill="#1e5bd8"/><rect y="350" width="1920" height="16" fill="url(#shine)"/>
+    <rect y="394" width="1920" height="686" fill="url(#grass)"/>
+    <path d="M960 1180 L240 650 L960 420 L1680 650 Z" fill="#d9a066"/>
+    <path d="M960 1080 L470 712 L960 540 L1450 712 Z" fill="#3aa748"/>
+    <path d="M960 1180 L240 650 L960 420 L1680 650 Z" fill="none" stroke="#ffffff" stroke-width="6" opacity=".7"/>
+    <circle cx="960" cy="650" r="60" fill="#d9a066"/>
+    <rect x="940" y="590" width="40" height="40" fill="#ffffff" transform="rotate(45 960 610)"/>
   `);
 }
 
@@ -395,15 +500,29 @@ function bgBoss() {
   let rays = "";
   for (let i = 0; i < 24; i++) {
     const a1 = (i / 24) * Math.PI * 2, a2 = ((i + 0.5) / 24) * Math.PI * 2;
-    rays += `<path d="M960 540 L${960 + Math.cos(a1) * 2200} ${540 + Math.sin(a1) * 2200} L${960 + Math.cos(a2) * 2200} ${540 + Math.sin(a2) * 2200} Z" fill="#a2241d"/>`;
+    rays += `<path d="M960 540 L${960 + Math.cos(a1) * 2200} ${540 + Math.sin(a1) * 2200} L${960 + Math.cos(a2) * 2200} ${540 + Math.sin(a2) * 2200} Z" fill="#b3261e" opacity=".75"/>`;
   }
-  return BG(`<rect width="1920" height="1080" fill="#e8453c"/>${rays}<rect y="760" width="1920" height="320" fill="#5a3418"/><path d="M0 760 L1920 760" stroke="${INK}" stroke-width="10"/>`);
+  return BG(`
+    <defs><radialGradient id="bossbg" cx=".7" cy=".55" r=".8"><stop offset="0" stop-color="#ff8a5c"/><stop offset=".5" stop-color="#e8453c"/><stop offset="1" stop-color="#7a1414"/></radialGradient></defs>
+    <rect width="1920" height="1080" fill="url(#bossbg)"/>${rays}
+    <ellipse cx="1450" cy="620" rx="520" ry="420" fill="url(#glow)"/>
+    <rect y="780" width="1920" height="300" fill="url(#wood)"/>
+    <rect y="780" width="1920" height="300" fill="#14213d" opacity=".35"/>
+    <path d="M0 780 L1920 780" stroke="#14213d" stroke-width="10"/>
+  `);
 }
 
 function bgMenu() {
-  let dots = "";
-  for (let y = 40; y < 1080; y += 80) for (let x = (y / 80) % 2 ? 40 : 80; x < 1920; x += 80) dots += `<circle cx="${x}" cy="${y}" r="6" fill="#2a6ae8"/>`;
-  return BG(`<rect width="1920" height="1080" fill="#1e5bd8"/>${dots}`);
+  let bokeh = "";
+  let k = 3;
+  for (let i = 0; i < 26; i++) {
+    k = (k * 37 + 11) % 1009;
+    bokeh += `<circle cx="${(k * 13) % 1920}" cy="${(k * 7) % 1080}" r="${30 + (k % 90)}" fill="#ffffff" opacity="${0.04 + (k % 5) * 0.015}"/>`;
+  }
+  return BG(`
+    <defs><linearGradient id="menubg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a6ae8"/><stop offset="1" stop-color="#5b2bb8"/></linearGradient></defs>
+    <rect width="1920" height="1080" fill="url(#menubg)"/>${bokeh}
+  `);
 }
 
 

@@ -478,7 +478,7 @@ end sub
 function TileRects(g as string, lay as string) as object
     if lay = "pick4"
         if g = "soccer"
-            return [[780, 296, 360, 120], [110, 470, 400, 150], [1410, 470, 400, 150], [780, 742, 360, 120]]
+            return [[700, 286, 520, 146], [70, 456, 470, 170], [1380, 456, 470, 170], [700, 728, 520, 146]]
         end if
         if g = "kart"
             return [[30, 330, 450, 170], [500, 330, 450, 170], [970, 330, 450, 170], [1440, 330, 450, 170]]
@@ -527,14 +527,25 @@ sub LayoutTiles(g as string, lay as string, choices as object)
             t.bg.height = r[3]
             t.bg.uri = "pkg:/images/tile_" + i.ToStr() + ".png"
             t.cap.width = r[2] - 24
-            t.txt.translation = [74, 8]
-            t.txt.width = r[2] - 90
-            t.txt.height = r[3] - 30
-            size = 48
             label = Txt(choices[i])
-            if Len(label) > 14 then size = 40
-            if Len(label) > 22 then size = 34
-            if r[2] < 420 and Len(label) > 10 then size = size - 6
+            hasCap = (lay = "pick2" or g = "soccer")
+            top = 8
+            if hasCap then top = 34
+            avail = r[2] - 96
+            lines = 1
+            if r[3] - top - 14 >= 100 then lines = 2
+            size = 30
+            for each tryS in [50, 44, 38, 34, 30]
+                perLine = Int(avail / (tryS * 0.56))
+                if Len(label) <= perLine * lines
+                    size = tryS
+                    exit for
+                end if
+            end for
+            t.txt.translation = [80, top]
+            t.txt.width = avail
+            t.txt.height = r[3] - top - 14
+            t.txt.maxLines = lines
             t.txt.font = GetFont(size, true)
             t.txt.text = label
             if lay = "pick2"

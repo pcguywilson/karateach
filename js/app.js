@@ -5,7 +5,7 @@ import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor } from "./engine.js";
 import { matchesAnswer, parsePick } from "./voice.js";
 import { Link } from "./link.js";
-import { Ear, canListen, speak, hush } from "./speech.js";
+import { Ear, canListen, speak, hush, clipName } from "./speech.js";
 
 export const GAMES = [
   { id: "soccer", name: "Soccer Penalty Kicks", layout: "pick4", built: true },
@@ -264,6 +264,10 @@ function listen() {
     const el = document.querySelector("#mic");
     if (el) el.classList.toggle("on", on);
   };
+  ear.onDenied = () => {
+    toast("Mic is blocked here. Switched to Tap.");
+    setMode("tap");
+  };
   ear.start((texts, isFinal) => {
     if (S.phase !== "ask" || S.q !== q) return;
     S.heard = texts[0] || "";
@@ -356,7 +360,12 @@ function reveal() {
   const langName = term.kind === "fact" ? "" : { ko: "Korean", ja: "Japanese" }[q.speak.lang];
   tv({ s: "reveal", g: S.sess.game, t: S.sess.title, rv: { w: word, en, lang: langName } });
   render();
-  const parts = term.kind === "fact" ? [[term.a, "en"]] : [[word, q.speak.lang], [`${word}. ${en}.`, "en"]];
+  const parts =
+    term.kind === "fact"
+      ? [[term.a, "en", clipName(term, "en")]]
+      : q.speak.lang === "en"
+        ? [[en, "en", clipName(term, "en")]]
+        : [[word, q.speak.lang, clipName(term, q.speak.lang)], [en, "en", clipName(term, "en")]];
   // Spoken answer, then a moment for him to say it back, then move on by itself.
   speak(parts).then(() => {
     if (S.phase !== "reveal" || S.q !== q) return;
