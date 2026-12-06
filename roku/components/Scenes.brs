@@ -616,26 +616,26 @@ sub RenderStory(x as object)
     end if
     a = Anim(Num(st.dur, 6) * 1.0)
     if st.keys <> invalid
-        for each k in st.keys
+        for each kf in st.keys
             times = []
-            for each t in k[2]
+            for each t in kf[2]
                 times.push(t * 1.0)
             end for
             vals = []
-            for each v in k[3]
+            for each v in kf[3]
                 if type(v) = "roArray"
                     vals.push([v[0] * 1.0, v[1] * 1.0])
                 else
                     vals.push(v * 1.0)
                 end if
             end for
-            K(a, "st_" + Txt(k[0]), Txt(k[1]), times, vals)
+            K(a, "st_" + Txt(kf[0]), Txt(kf[1]), times, vals)
         end for
     end if
     PlayAnim(a)
     if st.sfx <> invalid
-        for each s in st.sfx
-            PlaySfxAt(Txt(s[0]), s[1] * 1.0)
+        for each sf in st.sfx
+            PlaySfxAt(Txt(sf[0]), sf[1] * 1.0)
         end for
     end if
 end sub

@@ -19,7 +19,7 @@ Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English
 | ko/bluestripe-low-section.mp3 | 하단 | Hardan | HAH-dahn | Low Section |
 | ko/bluestripe-low-block.mp3 | 하단 막기 | Hardan Marki | HAH-dahn MAHK-kee | Low Block |
 | ko/bluestripe-rising-block.mp3 | 추켜 막기 | Chukyo Marki | CHOO-kyuh MAHK-kee | Rising Block (check by ear against class) |
-| ko/bluestripe-inner-block.mp3 | 안 막기 | An Marki | AHN MAHK-kee | Inner Block |
+| ko/bluestripe-inner-block.mp3 | 안막기 | An Marki | AHN MAHK-kee | Inner Block |
 | ko/bluestripe-inward-block.mp3 | 안으로 막기 | Anuro Marki | AH-nuh-roh MAHK-kee | Inward Block |
 | ko/yellow-one.mp3 | 하나 | Hana | HAH-nah | One |
 | ko/yellow-two.mp3 | 둘 | Dool | DOOL | Two |
@@ -78,17 +78,17 @@ Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English
 | ja/bluestripe-formal-sitting-on-the-knees.mp3 | せいざ | Seiza | SAY-zah | Formal Sitting on the Knees |
 | ja/bluestripe-sitting-cross-legged.mp3 | あんざ | Anza | AHN-zah | Sitting Cross-Legged |
 | ja/yellow-one.mp3 | いち | Ichi | EE-chee | One |
-| ja/yellow-two.mp3 | に | Ni | NEE | Two |
+| ja/yellow-two.mp3 | にー | Ni | NEE | Two |
 | ja/yellow-three.mp3 | さん | San | SAHN | Three |
-| ja/yellow-four.mp3 | し | Shi | SHEE | Four |
-| ja/yellow-five.mp3 | ご | Go | GOH | Five |
+| ja/yellow-four.mp3 | しー | Shi | SHEE | Four |
+| ja/yellow-five.mp3 | ごー | Go | GOH | Five |
 | ja/yellow-six.mp3 | ろく | Roku | ROH-koo | Six |
 | ja/yellow-seven.mp3 | しち | Shichi | SHEE-chee | Seven |
 | ja/yellow-eight.mp3 | はち | Hachi | HAH-chee | Eight |
-| ja/yellow-nine.mp3 | く | Ku | KOO | Nine |
+| ja/yellow-nine.mp3 | くー | Ku | KOO | Nine |
 | ja/yellow-ten.mp3 | じゅう | Ju | JOO | Ten |
 | ja/yellow-free-sparring.mp3 | くみて | Kumite | KOO-mee-teh | Free Sparring |
-| ja/yellow-uniform.mp3 | ぎ | Gi | GEE | Uniform |
+| ja/yellow-uniform.mp3 | ぎー | Gi | GEE | Uniform |
 | ja/yellow-instructor.mp3 | せんせい | Sensei | SEN-say | Instructor |
 | ja/yellow-master-instructor.mp3 | しはん | Shihan | SHEE-hahn | Master Instructor |
 | ja/yellow-training-hall.mp3 | どうじょう | Dojo | DOH-joh | Training Hall |
