@@ -344,13 +344,10 @@ function nextQuestion() {
     // Breaks take turns: a story scene, then a real martial arts video.
     const story = p.story;
     story.breaks = (story.breaks || 0) + 1;
-    if (story.breaks % 2 === 0) {
-      const seen = story.videos || (story.videos = []);
-      let v = nextVideo(seen);
-      if (seen.includes(v.id)) {
-        seen.length = 0; // all seen: start the list over
-        v = nextVideo(seen);
-      }
+    const seen = story.videos || (story.videos = []);
+    const v = nextVideo(seen);
+    // A video only when there's one he hasn't seen; otherwise a story scene.
+    if (story.breaks % 2 === 0 && !seen.includes(v.id)) {
       seen.push(v.id);
       save();
       return playVideo(v, nextQuestion);

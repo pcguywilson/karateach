@@ -300,10 +300,6 @@ export function allStoryLines() {
 // Real martial arts clips (see videos/CREDITS.md). Shown with a title and the credit.
 export const VIDEOS = [
   { id: "tkd-demo", file: "videos/tkd-demo.mp4", secs: 22, title: "Watch real black belts fly and break boards!", credit: "Kukkiwon Taekwondo Demonstration. U.S. Army video by Cpl. Pomare Teo. Public domain." },
-  { id: "kata-heian-shodan", file: "videos/kata-heian-shodan.mp4", secs: 29, title: "A black belt does the kata Heian Shodan. Can you spot the low blocks?", credit: "Karate, Hean Shodan, by Sdcsabac, CC BY-SA 4.0, via Wikimedia Commons." },
-  { id: "kata-heian-nidan", file: "videos/kata-heian-nidan.mp4", secs: 32, title: "Kata Heian Nidan. Watch for the side kicks!", credit: "Karate, Hean Nidan, by Sdcsabac, CC BY-SA 4.0, via Wikimedia Commons." },
-  { id: "kata-heian-sandan", file: "videos/kata-heian-sandan.mp4", secs: 30, title: "Kata Heian Sandan. Look at those strong stances!", credit: "Karate, Hean Sandan, by Sdcsabac, CC BY-SA 4.0, via Wikimedia Commons." },
-  { id: "kata-enoeda", file: "videos/kata-enoeda.mp4", secs: 38, title: "Master Keinosuke Enoeda shows how a karate master moves.", credit: "Keinosuke Enoeda, by KAES D NYJRI, CC BY-SA 4.0, via Wikimedia Commons." },
 ];
 
 // The next clip he hasn't seen yet; once all are seen, the list starts over.
