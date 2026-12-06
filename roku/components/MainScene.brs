@@ -661,7 +661,15 @@ sub RenderQuestion(x as object)
         for each t in m.tiles
             t.group.opacity = 1
         end for
-        m.top.findNode("prompt").text = Txt(q.p)
+        pr = m.top.findNode("prompt")
+        pr.text = Txt(q.p)
+        ' Shrink long questions so they wrap onto two lines instead of "...".
+        n = Len(pr.text)
+        size = 80
+        if n > 26 then size = 64
+        if n > 34 then size = 54
+        if n > 60 then size = 44
+        pr.font = GetFont(size, true)
         m.top.findNode("sub").text = Txt(q.sub)
         LayoutTiles(g, lay, q.ch, Txt(q.lab))
         m.tileLay = lay
@@ -673,7 +681,7 @@ sub RenderQuestion(x as object)
             m.top.findNode("sayHint").text = "Say it in English!"
         end if
         StartTimer(Num(q.dur, 8000))
-        PlaySfx("whoosh")
+        PlaySfx("next")
     end if
     heard = Txt(q.heard)
     if heard <> ""

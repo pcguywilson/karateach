@@ -151,6 +151,7 @@ for (const term of TERMS) {
       handbook: word,
       like: hit ? hit[1] : "",
       note: `${term.en}${CHECK.has(word) ? " (check by ear against class)" : ""}`,
+      rate: "-25%",
     });
     rows.push({
       file: clipName(term, lang, true),
@@ -159,7 +160,8 @@ for (const term of TERMS) {
       handbook: word,
       like: hit ? hit[1] : "",
       note: `${term.en}, slow`,
-      rate: "-45%",
+      rate: "-55%",
+      slow: true,
     });
   }
   rows.push({ file: clipName(term, "en"), lang: "en", speak: `${term.en}.`, handbook: term.en, like: "", note: "English meaning" });
@@ -179,7 +181,7 @@ const csv = [header, ...rows.map((r) => [r.file, r.lang, VOICE[r.lang], r.speak,
   .join("\r\n");
 fs.writeFileSync(path.join(outDir, "RECORDING-LIST.csv"), "﻿" + csv + "\r\n");
 
-const count = (l) => rows.filter((r) => r.lang === l && !r.rate).length;
+const count = (l) => rows.filter((r) => r.lang === l && !r.slow).length;
 let md = `# Karateach voice clips\n\n${rows.length} clips: ${count("ko")} Korean, ${count("ja")} Japanese, ${count("en")} English.\n\n`;
 md += "Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.\n\n";
 md += "Paste the **Speak** text into the TTS tool. Korean and Japanese are written in Hangul and kana because the voices read those far better than romaji. **Sounds like** is a guide for checking each one by ear. If a clip doesn't match how the class says it, try the handbook spelling instead.\n\n";
@@ -187,8 +189,8 @@ md += "Each Korean and Japanese word also has a slow copy in `ko-slow` and `ja-s
 md += `Suggested voices: Korean ${VOICE.ko}, Japanese ${VOICE.ja}, English ${VOICE.en}. Slightly slower than normal reads best for a learner, around rate -10%.\n\n`;
 for (const [lang, title] of [["ko", "Korean"], ["ja", "Japanese"], ["en", "English"]]) {
   md += `## ${title}\n\n| File | Speak | Handbook | Sounds like | Note |\n|---|---|---|---|---|\n`;
-  for (const r of rows.filter((x) => x.lang === lang && !x.rate)) md += `| ${r.file.replace("audio/", "")} | ${r.speak} | ${r.handbook} | ${r.like} | ${r.note} |\n`;
+  for (const r of rows.filter((x) => x.lang === lang && !x.slow)) md += `| ${r.file.replace("audio/", "")} | ${r.speak} | ${r.handbook} | ${r.like} | ${r.note} |\n`;
   md += "\n";
 }
 fs.writeFileSync(path.join(outDir, "RECORDING-LIST.md"), md);
-console.log(`${rows.length} clips (ko ${count("ko")}, ja ${count("ja")}, en ${count("en")}, plus ${rows.filter((r) => r.rate).length} slow)`);
+console.log(`${rows.length} clips (ko ${count("ko")}, ja ${count("ja")}, en ${count("en")}, plus ${rows.filter((r) => r.slow).length} slow)`);

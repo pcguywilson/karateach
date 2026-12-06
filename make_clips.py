@@ -9,7 +9,8 @@ A row's "rate" cell (such as -45% for the slow copies) overrides --rate.
     python make_clips.py audio/RECORDING-LIST.csv [--force] [--rate=-10%] [--no-polish]
 
 Each new clip is polished with ffmpeg: silence trimmed from both ends (keeping a
-short tail) and loudness evened out so the three voices match. --polish-all runs
+short tail), loudness evened out so the three voices match, and a short lead-in
+and tail of silence added so no player clips the first or last sound. --polish-all runs
 that pass over every clip again.
 """
 
@@ -34,7 +35,9 @@ async def synthesize(text, voice, out_path, rate):
 POLISH_FILTER = (
     "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,"
     "areverse,silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.15,areverse,"
-    "loudnorm=I=-16:TP=-1.5:LRA=11"
+    "loudnorm=I=-16:TP=-1.5:LRA=11,"
+    # A short lead-in so a player starting the stream never clips the first sound.
+    "adelay=300:all=1,apad=pad_dur=0.25"
 )
 
 

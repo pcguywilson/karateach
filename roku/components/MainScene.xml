@@ -31,7 +31,7 @@
             <Poster id="kid" uri="pkg:/images/kid_green.png" width="300" height="420" loadDisplayMode="scaleToFit" />
             <Group id="tiles" />
             <Poster id="card" uri="pkg:/images/card.png" translation="[300,64]" width="1320" height="230" loadDisplayMode="scaleToFill" />
-            <Label id="prompt" translation="[340,76]" width="1240" height="120" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            <Label id="prompt" translation="[330,70]" width="1260" height="132" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
             <Label id="sub" translation="[340,196]" width="1240" height="56" horizAlign="center" vertAlign="center" />
             <Group id="sayBox" visible="false">
                 <Rectangle translation="[560,-10]" width="800" height="170" color="0x14213DCC" />

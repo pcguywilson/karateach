@@ -134,7 +134,14 @@ const SFX = {
   },
   whoosh() {
     const d = buffer(0.45);
-    noiseBurst(d, 0, 0.45, 1, 1200, (t) => Math.sin(Math.PI * t / 0.45));
+    noiseBurst(d, 0, 0.45, 1, 700, (t) => Math.pow(Math.sin(Math.PI * t / 0.45), 2));
+    return d;
+  },
+  // Soft two-note bell for a new question (the old noise whoosh was harsh).
+  next() {
+    const d = buffer(0.9);
+    tone(d, 0, 0.6, () => 784, "sine", 0.5, "pluck");
+    tone(d, 0.12, 0.75, () => 1175, "sine", 0.4, "pluck");
     return d;
   },
   bonk() {
@@ -216,9 +223,11 @@ const MUSIC = {
   boss: () => song({ bpm: 150, root: 52, progression: [0, 1, 0, 6], scale: "minor", bars: 48, seedVal: 71 }),
 };
 
+// Sounds that play often are kept quieter than the one-off hits.
+const QUIET = { next: 0.3, whoosh: 0.45 };
 for (const [name, make] of Object.entries(SFX)) {
   const file = path.join(outDir, `${name}.wav`);
-  writeWav(file, make());
+  writeWav(file, make(), QUIET[name] || 0.9);
   console.log(`${name}.wav ${fs.statSync(file).size}`);
 }
 

@@ -152,7 +152,7 @@ function tv(x) {
 // The phone sends clip addresses and the TV plays them. The phone waits as long as
 // the clips run, so the game keeps its timing.
 const PAGE_BASE = new URL(".", location.href).href;
-const PAUSE_CLIP = { 500: "audio/sfx/pause-500.mp3", 700: "audio/sfx/pause-700.mp3" };
+const PAUSE_CLIP = { 500: "audio/sfx/pause-500.mp3", 700: "audio/sfx/pause-700.mp3", 1000: "audio/sfx/pause-1000.mp3" };
 let sayId = 0;
 
 async function speakOnTv(parts, cancelled) {
@@ -352,12 +352,22 @@ function answerParts(q) {
   const word = [term[lang], lang, clipName(term, lang)];
   return [
     word,
-    [term.en, "en", clipName(term, "en")],
     [PAUSE, 500],
+    [term.en, "en", clipName(term, "en")],
+    [PAUSE, 1000],
     [term[lang], lang, clipName(term, lang, true)],
-    [PAUSE, 700],
+    [PAUSE, 1000],
     word,
   ];
+}
+
+// After a right answer: the word and its meaning once, while the win plays.
+function confirmParts(q) {
+  const term = termById(q.termId);
+  if (term.kind === "fact") return [[term.a, "en", clipName(term, "en")]];
+  if (q.speak.lang === "en") return [[term.en, "en", clipName(term, "en")]];
+  const lang = q.speak.lang;
+  return [[term[lang], lang, clipName(term, lang)], [PAUSE, 500], [term.en, "en", clipName(term, "en")]];
 }
 
 function preloadAnswer(q) {
@@ -480,11 +490,13 @@ function judge(right, pick) {
     render();
     tvQuestion();
     const wait = (bossDone ? 3600 : HIT_MS[sess.game] || 1800) + speed().linger;
-    later(wait, () => {
+    const said = speak(confirmParts(q));
+    later(wait, () => said.then(() => {
+      if (S.q !== q || S.phase !== "result") return;
       if (!bossDone && (sess.streak === 3 || sess.streak === 5)) {
         celebrate(sess.streak === 3 ? "3 in a row!" : "5 in a row!", nextQuestion);
       } else nextQuestion();
-    });
+    }));
   } else {
     sess.streak = 0;
     sess.missedHere += 1;

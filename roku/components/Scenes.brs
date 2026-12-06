@@ -115,6 +115,22 @@ sub ClearOverlay()
     m.top.findNode("rig").translation = [800, -60]
 end sub
 
+' Picks a cheer line, never the same as the last one shown.
+function Cheer(pool as object) as string
+    if m.lastCheer = invalid then m.lastCheer = ""
+    pick = pool[Rnd(pool.Count()) - 1]
+    if pick = m.lastCheer then pick = pool[(Rnd(pool.Count() - 1) + FindIdx(pool, pick)) mod pool.Count()]
+    m.lastCheer = pick
+    return pick
+end function
+
+function FindIdx(pool as object, v as string) as integer
+    for i = 0 to pool.Count() - 1
+        if pool[i] = v then return i
+    end for
+    return 0
+end function
+
 sub SetText(t as string)
     m.top.findNode("ovText").text = t
     m.top.findNode("ovTextSh").text = t
@@ -202,7 +218,7 @@ sub PlayHit(g as string, k as string, ok as integer, lay as string)
     else if g = "ninja"
         StarThrow()
     else
-        SetText("YES!")
+        SetText(Cheer(["YES!","NICE!","GOT IT!","WAY TO GO!","AWESOME!"]))
         a = Anim(1.6)
         PopText(a, 0.1, "burst_y")
         PlayAnim(a)
@@ -214,7 +230,7 @@ sub SoccerGoal(ok as integer)
     if ok < 0 or ok > 3 then ok = 0
     targets = [[912.0, 400.0], [600.0, 540.0], [1220.0, 540.0], [912.0, 640.0]]
     dives = [[[840.0, 520.0], 0.0], [[1080.0, 470.0], -0.7], [[600.0, 470.0], 0.7], [[840.0, 330.0], 0.0]]
-    SetText("GOAL!")
+    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","TOP CORNER!","GOOOAL!"]))
     a = Anim(2.0)
     K(a, "kid", "translation", [0.0, 0.2, 0.5], [[330.0, 620.0], [420.0, 600.0], [380.0, 620.0]])
     K(a, "kid", "rotation", [0.0, 0.15, 0.4], [0.0, 0.2, 0.0])
@@ -239,7 +255,7 @@ sub BoardBreak(side as integer)
         kx = bx - 260
         lean = 0.35
     end if
-    SetText("KIHAP!")
+    SetText(Cheer(["KIHAP!","SMASH!","CRACK!","POWER!","HI-YAH!"]))
     a = Anim(1.8)
     K(a, "kid", "translation", [0.0, 0.3, 0.45, 1.2], [[810.0, 560.0], [kx, 380.0], [kx, 420.0], [810.0, 560.0]])
     K(a, "kid", "rotation", [0.0, 0.3, 0.6], [0.0, lean, 0.0])
@@ -257,7 +273,7 @@ sub BoardBreak(side as integer)
 end sub
 
 sub HomeRun()
-    SetText("HOME RUN!")
+    SetText(Cheer(["HOME RUN!","OUT OF HERE!","BIG HIT!","GONE!","GRAND SLAM!"]))
     a = Anim(2.2)
     K(a, "bb", "opacity", [0.0, 0.01], [0.0, 1.0])
     K(a, "bb", "translation", [0.0, 0.5, 1.4], [[1390.0, 560.0], [860.0, 690.0], [120.0, -160.0]])
@@ -272,7 +288,7 @@ sub HomeRun()
 end sub
 
 sub Swish()
-    SetText("SWISH!")
+    SetText(Cheer(["SWISH!","ALL NET!","SLAM DUNK!","BUCKETS!","SPLASH!"]))
     a = Anim(2.0)
     K(a, "kid", "translation", [0.0, 0.2, 0.45], [[1060.0, 600.0], [1060.0, 540.0], [1060.0, 600.0]])
     K(a, "bball", "translation", [0.2, 0.6, 0.9, 1.1], [[1180.0, 700.0], [1360.0, 260.0], [1505.0, 470.0], [1505.0, 640.0]])
@@ -289,7 +305,7 @@ end sub
 
 ' Ninja Stars: the kid throws a spinning star into the target.
 sub StarThrow()
-    SetText("THWACK!")
+    SetText(Cheer(["THWACK!","BULLSEYE!","DEAD CENTER!","NINJA!","ZING!"]))
     m.stuck = m.stuck + 1
     ty = 430 + ((m.stuck * 47) mod 200)
     tx = 1560 + ((m.stuck * 31) mod 80)
@@ -308,7 +324,7 @@ sub StarThrow()
 end sub
 
 sub Boost()
-    SetText("BOOST!")
+    SetText(Cheer(["BOOST!","ZOOM!","TURBO!","PASS!","VROOM!"]))
     a = Anim(2.0)
     K(a, "kart", "translation", [0.0, 0.25, 1.0, 1.6, 2.0], [[200.0, 790.0], [150.0, 790.0], [1300.0, 770.0], [1500.0, 790.0], [1500.0, 790.0]])
     K(a, "kart", "rotation", [0.25, 0.4, 1.0], [0.0, 0.08, 0.0])
@@ -321,7 +337,7 @@ sub Boost()
 end sub
 
 sub SumoPush()
-    SetText("PUSH!")
+    SetText(Cheer(["PUSH!","OUT!","HEAVE!","SUMO POWER!","SHOVE!"]))
     fx = 1000.0 + (m.pushes - 1) * 70
     tx = 1000.0 + m.pushes * 70
     a = Anim(1.8)
@@ -335,7 +351,7 @@ sub SumoPush()
 end sub
 
 sub Dodge()
-    SetText("DODGE!")
+    SetText(Cheer(["DODGE!","MISSED ME!","TOO QUICK!","WHOOSH!","DUCK!"]))
     a = Anim(2.0)
     K(a, "dball", "translation", [0.0, 0.5, 0.8, 1.3], [[1380.0, 460.0], [380.0, 560.0], [300.0, 640.0], [1420.0, 400.0]])
     K(a, "kid", "translation", [0.2, 0.45, 0.75], [[300.0, 340.0], [300.0, 120.0], [300.0, 340.0]])
@@ -348,7 +364,7 @@ sub Dodge()
 end sub
 
 sub BossHit()
-    SetText("BONK!")
+    SetText(Cheer(["BONK!","POW!","BAM!","TAKE THAT!","KAPOW!"]))
     a = Anim(1.6)
     K(a, "kid", "translation", [0.0, 0.25, 0.6], [[940.0, 600.0], [1160.0, 540.0], [940.0, 600.0]])
     K(a, "sen", "opacity", [0.24, 0.25, 0.9, 0.91], [1.0, 0.0, 0.0, 1.0])
@@ -438,7 +454,7 @@ end sub
 
 sub InitSounds()
     m.sfx = {}
-    names = ["kick", "cheer", "crack", "bat", "boing", "snap", "whoosh", "bonk", "fanfare", "ding"]
+    names = ["kick", "cheer", "crack", "bat", "boing", "snap", "whoosh", "bonk", "fanfare", "ding", "next"]
     for each n in names
         s = CreateObject("roSGNode", "SoundEffect")
         s.uri = "pkg:/sounds/" + n + ".wav"
@@ -482,6 +498,7 @@ end sub
 sub PlayMusic(name as string)
     if name = m.musicName then return
     m.musicName = name
+    m.musicPos = 0
     content = CreateObject("roSGNode", "ContentNode")
     content.url = "pkg:/sounds/music_" + name + ".mp3"
     content.streamFormat = "mp3"
@@ -502,12 +519,15 @@ sub UpdateMusic()
     if on = m.musicDucked then return
     m.musicDucked = on
     if m.musicName = "" then return
+    ' Roku plays one audio stream at a time, and a paused stream still holds it,
+    ' so the music is stopped (not paused) while the voice talks, then picks up
+    ' where it left off.
     if on
-        m.music.control = "pause"
-    else if m.music.state = "paused"
-        m.music.control = "resume"
+        m.musicPos = m.music.position
+        m.music.control = "stop"
     else
         m.music.control = "play"
+        if m.musicPos <> invalid and m.musicPos > 1 then m.music.seek = m.musicPos
     end if
 end sub
 
@@ -544,12 +564,20 @@ sub PlayVoice(say as object)
     m.voice.content = content
     m.voiceOn = true
     UpdateMusic()
+    m.voiceRetry = 0
     m.voice.control = "play"
 end sub
 
 sub onVoiceState()
     st = m.voice.state
     print "voice state "; st; " "; m.voice.errorMsg
+    if st = "error" and Instr(1, m.voice.errorMsg, "only one") > 0 and m.voiceRetry < 3
+        ' The music has not let go of the player yet: try again in a moment.
+        m.voiceRetry = m.voiceRetry + 1
+        m.music.control = "stop"
+        m.voice.control = "play"
+        return
+    end if
     if st = "finished" or st = "stopped" or st = "error"
         if m.voiceOn
             m.voiceOn = false
