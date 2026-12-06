@@ -89,6 +89,44 @@
    }
   ]
  },
+ "boss": {
+  "right": [
+   {
+    "file": "videos/react/boss-right-1.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-right-2.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-right-3.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-right-4.mp4",
+    "secs": 6
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/boss-wrong-1.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-wrong-2.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-wrong-3.mp4",
+    "secs": 6
+   },
+   {
+    "file": "videos/react/boss-wrong-4.mp4",
+    "secs": 6
+   }
+  ]
+ },
  "dodgeball": {
   "right": [
    {
