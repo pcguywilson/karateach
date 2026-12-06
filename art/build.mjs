@@ -646,7 +646,55 @@ function bgCourt() {
   `);
 }
 
+function shuriken() {
+  const pts = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 - Math.PI / 2;
+    const r = i % 2 ? 16 : 52;
+    pts.push(`${(55 + Math.cos(a) * r).toFixed(1)},${(55 + Math.sin(a) * r).toFixed(1)}`);
+  }
+  return S(110, 110, `<polygon points="${pts.join(" ")}" fill="#9aa7b8"/><circle cx="55" cy="55" r="11" fill="${INK}"/><circle cx="55" cy="55" r="5" fill="#ffffff"/>`);
+}
+function target() {
+  return S(340, 440, `
+    <rect x="160" y="300" width="22" height="130" fill="#7a4a21"/>
+    <rect x="110" y="410" width="120" height="22" rx="8" fill="#7a4a21"/>
+    <circle cx="170" cy="170" r="150" fill="#f2d48b"/>
+    <circle cx="170" cy="170" r="118" fill="#e8453c"/>
+    <circle cx="170" cy="170" r="84" fill="#fff8e7"/>
+    <circle cx="170" cy="170" r="50" fill="#e8453c"/>
+    <circle cx="170" cy="170" r="18" fill="#ffd23f"/>`);
+}
+function bgNinja() {
+  let stars = "";
+  let k = 5;
+  for (let i = 0; i < 60; i++) {
+    k = (k * 53 + 19) % 1013;
+    stars += `<circle cx="${(k * 17) % 1920}" cy="${(k * 3) % 420}" r="${1 + (k % 3)}" fill="#ffffff" opacity="${0.4 + (k % 5) * 0.1}"/>`;
+  }
+  let planks = "";
+  for (let i = -4; i < 20; i++) {
+    const xt = 960 + (i * 120 - 960) * 0.8, xb = 960 + (i * 120 - 960) * 1.5;
+    planks += `<path d="M${xt} 720 L${xt + 96} 720 L${xb + 180} 1080 L${xb} 1080 Z" fill="${i % 2 ? "#6b4a8a" : "#5d3f7a"}" stroke="#3e2856" stroke-width="3"/>`;
+  }
+  return BG(`
+    <rect width="1920" height="1080" fill="url(#dusk)"/>${stars}
+    <circle cx="1500" cy="190" r="110" fill="#fff6c8"/><circle cx="1500" cy="190" r="260" fill="url(#glow)"/>
+    <circle cx="1460" cy="160" r="18" fill="#efe2a0"/><circle cx="1540" cy="220" r="12" fill="#efe2a0"/>
+    <path d="M0 520 L160 420 L320 500 L520 380 L760 500 L980 410 L1220 520 L1460 430 L1700 520 L1920 450 L1920 720 L0 720 Z" fill="#24306a" filter="url(#far)"/>
+    <path d="M120 720 L120 470 L360 470 L360 720 M80 470 L400 470 L360 420 L120 420 Z" fill="#1a2350"/>
+    <path d="M1560 720 L1560 500 L1800 500 L1800 720 M1520 500 L1840 500 L1800 450 L1560 450 Z" fill="#1a2350"/>
+    <rect y="700" width="1920" height="30" fill="#2a1a3d"/>
+    ${planks}
+    <rect y="720" width="1920" height="360" fill="url(#shine)" opacity=".25"/>
+    <ellipse cx="1500" cy="860" rx="500" ry="90" fill="#ffffff" opacity=".08" filter="url(#soft)"/>
+  `);
+}
+
 const ASSETS = {
+  shuriken: [110, 110, shuriken],
+  target: [340, 440, target],
+  bg_ninja: [1920, 1080, bgNinja],
   dodgeball: [110, 110, dodgeball],
   bg_sumo: [1920, 1080, bgSumo],
   bg_court: [1920, 1080, bgCourt],

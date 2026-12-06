@@ -8,6 +8,7 @@ export const HOWTO = {
   kart: "Go-kart race! Four answers show up. Say or tap the number of the right one to get a speed boost and pass the penguin.",
   sumo: "Sumo push! Two answers show up. Pick the right one to push your opponent out of the ring.",
   dodgeball: "Dodgeball! Two answers show up. Pick the right one fast to dodge the ball!",
+  ninja: "Ninja stars! Four meanings sit on the board. A Korean or Japanese word pops up. Say or tap the meaning that matches to throw a star. Match them all!",
   revenge: "Revenge round! These are the words you missed. Get them right this time!",
   boss: "Boss battle! Sensei Grumbles is here. Every right answer knocks off some of his health. Be quick, the timer is shorter!",
 };

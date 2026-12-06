@@ -213,3 +213,40 @@ export function testProgress(testId, mastery) {
   }
   return { done, total: main.length };
 }
+
+// Match It (Ninja Stars): a board of up to four words, each shown in Korean or
+// Japanese one at a time, matched to its English meaning on the board.
+export function makeMatchBoard(terms, rng = Math.random) {
+  const seen = new Set();
+  const items = [];
+  for (const term of terms) {
+    if (term.kind !== "term" || seen.has(term.en)) continue;
+    seen.add(term.en);
+    items.push({ term, lang: pickOne(langsOf(term), rng) });
+    if (items.length === 4) break;
+  }
+  return { items, english: shuffle(items.map((x) => x.term.en), rng), matched: [], queue: shuffle(items.slice(), rng) };
+}
+
+export const MATCHED = "Matched!";
+
+// The next question on a board, or null when every word is matched.
+export function nextMatchQuestion(board) {
+  const item = board.queue.shift();
+  if (!item) return null;
+  const { term, lang } = item;
+  const foreign = term[lang];
+  const choices = board.english.map((en) => (board.matched.includes(en) ? MATCHED : en));
+  return {
+    termId: term.id,
+    kind: "pick",
+    prompt: foreign,
+    sub: `${LANG_NAME[lang]}. Throw a star at its meaning!`,
+    lang,
+    answer: term.en,
+    accept: [],
+    choices,
+    correct: board.english.indexOf(term.en),
+    speak: { text: foreign, lang, en: term.en },
+  };
+}

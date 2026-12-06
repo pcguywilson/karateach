@@ -108,3 +108,22 @@ test("stars and stripe progress", () => {
   for (const term of poolsFor("bluestripe").main) mastery[term.id] = { right: 2, last: true };
   assert.deepEqual(testProgress("bluestripe", mastery), { done: 13, total: 13 });
 });
+
+test("match board: four different words, each matched once, matched tiles marked", async () => {
+  const { makeMatchBoard, nextMatchQuestion, MATCHED } = await import("../js/engine.js");
+  const rng = seeded(7);
+  const board = makeMatchBoard(TERMS, rng);
+  assert.equal(board.items.length, 4);
+  assert.equal(new Set(board.english).size, 4);
+  const seenIds = new Set();
+  for (let i = 0; i < 4; i++) {
+    const q = nextMatchQuestion(board);
+    assert.ok(q);
+    assert.equal(q.choices[q.correct], q.answer);
+    assert.equal(q.choices.filter((c) => c === MATCHED).length, i);
+    seenIds.add(q.termId);
+    board.matched.push(q.answer);
+  }
+  assert.equal(seenIds.size, 4);
+  assert.equal(nextMatchQuestion(board), null);
+});

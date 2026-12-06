@@ -1,6 +1,6 @@
 # Karateach voice clips
 
-295 clips: 45 Korean, 61 Japanese, 83 English.
+296 clips: 45 Korean, 61 Japanese, 84 English.
 
 Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.
 
@@ -211,6 +211,7 @@ Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English
 | en/howto-kart.mp3 | Go-kart race! Four answers show up. Say or tap the number of the right one to get a speed boost and pass the penguin. |  |  | how to play: kart |
 | en/howto-sumo.mp3 | Sumo push! Two answers show up. Pick the right one to push your opponent out of the ring. |  |  | how to play: sumo |
 | en/howto-dodgeball.mp3 | Dodgeball! Two answers show up. Pick the right one fast to dodge the ball! |  |  | how to play: dodgeball |
+| en/howto-ninja.mp3 | Ninja stars! Four meanings sit on the board. A Korean or Japanese word pops up. Say or tap the meaning that matches to throw a star. Match them all! |  |  | how to play: ninja |
 | en/howto-revenge.mp3 | Revenge round! These are the words you missed. Get them right this time! |  |  | how to play: revenge |
 | en/howto-boss.mp3 | Boss battle! Sensei Grumbles is here. Every right answer knocks off some of his health. Be quick, the timer is shorter! |  |  | how to play: boss |
 

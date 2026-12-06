@@ -424,6 +424,12 @@ sub SetupGame(g as string)
         NewPoster(m.props, "rival", "pkg:/images/kart_rival.png", 900, 690, 340, 240)
         NewPoster(m.props, "kart", "pkg:/images/kart_kid.png", 200, 790, 340, 240)
         PlayMusic("baseball")
+    else if g = "ninja"
+        m.bg.uri = "pkg:/images/bg_ninja.png"
+        NewPoster(m.props, "target", "pkg:/images/target.png", 1440, 330, 340, 440)
+        NewPoster(m.props, "star", "pkg:/images/shuriken.png", 1170, 640, 90, 90)
+        m.stuck = 0
+        PlayMusic("dojo")
     else if g = "boss"
         m.bg.uri = "pkg:/images/bg_boss.png"
         NewPoster(m.props, "sen", "pkg:/images/sensei.png", 1280, 440, 420, 520)
@@ -479,6 +485,11 @@ sub ResetProps()
         SetT("foe", 1360, 380, 0)
         SetT("dball", 1380, 460, 0)
         m.top.findNode("dball").opacity = 1
+    else if g = "ninja"
+        m.kid.translation = [1060, 600]
+        SetT("star", 1170, 640, 0)
+        m.top.findNode("star").opacity = 1
+        m.top.findNode("star").scale = [1, 1]
     else if g = "kart"
         m.kid.visible = false
         SetT("rival", 900, 690, 0)
@@ -599,6 +610,7 @@ sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
             t.txt.maxLines = lines
             t.txt.font = GetFont(size, true)
             t.txt.text = label
+            if label = "Matched!" then t.group.opacity = 0.4
             if lay = "pick2"
                 t.num.text = (i + 1).ToStr()
                 if i = 0 then t.cap.text = "LEFT" else t.cap.text = "RIGHT"

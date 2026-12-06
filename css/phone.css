@@ -104,3 +104,4 @@ button.link { font: inherit; border: 0; background: none; color: var(--sun); tex
 .tiles.compass .t1 { grid-area: w; }
 .tiles.compass .t2 { grid-area: e; }
 .tiles.compass .t3 { grid-area: s; justify-self: center; width: 62%; }
+.tile.done { opacity: .35; }

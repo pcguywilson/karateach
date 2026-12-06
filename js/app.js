@@ -2,7 +2,7 @@
 // speech and profiles. The TV only draws the snapshot this file sends.
 
 import { BELTS, beltIndex } from "./terms.js";
-import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor } from "./engine.js";
+import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED } from "./engine.js";
 import { matchesAnswer, parsePick } from "./voice.js";
 import { Link } from "./link.js";
 import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip, PAUSE } from "./speech.js";
@@ -16,7 +16,7 @@ export const GAMES = [
   { id: "kart", name: "Go-Kart Race", layout: "pick4", built: true },
   { id: "sumo", name: "Sumo Push", layout: "pick2", built: true },
   { id: "dodgeball", name: "Dodgeball", layout: "pick2", built: true },
-  { id: "ninja", name: "Ninja Stars", layout: "pick4", built: false },
+  { id: "ninja", name: "Ninja Stars", layout: "match", built: true },
 ];
 
 const QUESTIONS_PER_GAME = 7;
@@ -239,8 +239,12 @@ function nextQuestion() {
   clearTimers();
   if (sess.game === "boss" ? sess.hp <= 0 : sess.qn >= sess.qt) return endGame();
   sess.qn += 1;
-  const term = sess.list ? termById(sess.list[sess.qn - 1]) : S.session.picker.next();
-  let q = makeQuestion(term, pickLayout(sess));
+  let q;
+  if (sess.layout === "match") q = nextMatch(sess);
+  else {
+    const term = sess.list ? termById(sess.list[sess.qn - 1]) : S.session.picker.next();
+    q = makeQuestion(term, pickLayout(sess));
+  }
   q.tries = 0;
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
   q.qid = ++qid;
@@ -255,6 +259,24 @@ function nextQuestion() {
   listen();
   render();
   tvQuestion();
+}
+
+// Ninja Stars: a board of four words matched one at a time, then a fresh board.
+function nextMatch(sess) {
+  let q = sess.board ? nextMatchQuestion(sess.board) : null;
+  if (!q) {
+    const terms = [];
+    const words = new Set();
+    for (let i = 0; i < 40 && words.size < 4; i++) {
+      const t = S.session.picker.next();
+      if (t.kind !== "term" || words.has(t.en)) continue;
+      words.add(t.en);
+      terms.push(t);
+    }
+    sess.board = makeMatchBoard(terms);
+    q = nextMatchQuestion(sess.board);
+  }
+  return q;
 }
 
 // Each multiple-choice question is labelled with numbers or with directions, never both.
@@ -383,6 +405,7 @@ function judge(right, pick) {
   S.phase = "result";
   const p = player();
   record(q.termId, right);
+  if (sess.board && q.answer && !sess.board.matched.includes(q.answer)) sess.board.matched.push(q.answer);
   if (right) {
     sess.right += 1;
     sess.streak += 1;
@@ -667,7 +690,7 @@ function render() {
     if (S.phase === "ask") {
       const dir = q.lab === "dir" && q.choices.length === 4;
       body = `<div class="tiles n${q.choices.length}${dir ? " compass" : ""}">${q.choices
-        .map((c, i) => `<button class="tile c${i} t${i}" data-act="tap" data-i="${i}"><em>${choiceLabel(q, i)}</em>${esc(c)}</button>`)
+        .map((c, i) => `<button class="tile c${i} t${i}${c === MATCHED ? " done" : ""}" data-act="tap" data-i="${i}"><em>${choiceLabel(q, i)}</em>${esc(c)}</button>`)
         .join("")}</div>`;
     } else if (S.phase === "reveal") {
       const t = termById(q.termId);

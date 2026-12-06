@@ -199,6 +199,8 @@ sub PlayHit(g as string, k as string, ok as integer, lay as string)
         SumoPush()
     else if g = "dodgeball"
         Dodge()
+    else if g = "ninja"
+        StarThrow()
     else
         SetText("YES!")
         a = Anim(1.6)
@@ -283,6 +285,26 @@ sub Swish()
     PlaySfxAt("whoosh", 0.2)
     PlaySfxAt("ding", 0.95)
     PlaySfxAt("cheer", 1.0)
+end sub
+
+' Ninja Stars: the kid throws a spinning star into the target.
+sub StarThrow()
+    SetText("THWACK!")
+    m.stuck = m.stuck + 1
+    ty = 430 + ((m.stuck * 47) mod 200)
+    tx = 1560 + ((m.stuck * 31) mod 80)
+    a = Anim(1.8)
+    K(a, "kid", "rotation", [0.0, 0.15, 0.35], [0.0, -0.25, 0.0])
+    K(a, "star", "translation", [0.15, 0.55], [[1170.0, 640.0], [tx * 1.0, ty * 1.0]])
+    K(a, "star", "rotation", [0.15, 0.55], [0.0, -18.0])
+    K(a, "target", "rotation", [0.55, 0.65, 0.8, 0.95], [0.0, 0.05, -0.03, 0.0])
+    PopText(a, 0.6, "burst_y")
+    m.top.findNode("ovText").translation = [-300, 120]
+    m.top.findNode("ovTextSh").translation = [-292, 128]
+    PlayAnim(a)
+    PlaySfxAt("whoosh", 0.1)
+    PlaySfxAt("crack", 0.55)
+    PlaySfxAt("cheer", 0.7)
 end sub
 
 sub Boost()
