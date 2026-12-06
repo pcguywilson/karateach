@@ -91,8 +91,8 @@
         <Group id="storyLayer" visible="false">
             <Poster id="storyBg" width="1920" height="1080" />
             <Group id="storyActors" />
-            <Rectangle id="storyCapBack" translation="[0,900]" width="1920" height="180" color="0x14213DE6" />
-            <Label id="storyCap" translation="[120,910]" width="1680" height="160" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
+            <Rectangle id="storyCapBack" translation="[0,0]" width="1920" height="210" color="0x14213DE6" />
+            <Label id="storyCap" translation="[100,12]" width="1720" height="186" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
         </Group>
 
         <!-- Cutscenes and celebrations draw on top -->

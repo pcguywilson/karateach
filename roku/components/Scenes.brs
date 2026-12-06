@@ -545,14 +545,15 @@ sub PlayVoice(say as object)
         return
     end if
     content = CreateObject("roSGNode", "ContentNode")
-    fs = CreateObject("roFileSystem")
     for each u in urls
         ' Prefer the copy packed into the channel: .../karateach/audio/x.mp3 -> pkg:/audio/x.mp3
         local = ""
         at = Instr(1, u, "/audio/")
         if at > 0 then local = "pkg:" + Mid(u, at)
         item = content.createChild("ContentNode")
-        if local <> "" and fs.Exists(local)
+        ' Every clip is packed into the channel (roFileSystem can't be used here,
+        ' on the render thread, so the packed copy is trusted).
+        if local <> ""
             item.url = local
         else
             item.url = u
@@ -600,7 +601,7 @@ sub RenderStory(x as object)
     ClearOverlay()
     m.top.findNode("storyBg").uri = "pkg:/images/" + Txt(st.bg) + ".png"
     cap = m.top.findNode("storyCap")
-    cap.font = GetFont(44, true)
+    cap.font = GetFont(42, true)
     cap.color = "0xFFFFFFFF"
     cap.text = Txt(st.cap)
     group = m.top.findNode("storyActors")
