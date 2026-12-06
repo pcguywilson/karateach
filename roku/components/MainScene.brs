@@ -566,7 +566,7 @@ sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
             t.cap.visible = isDir
             t.cap.width = r[2]
             if isDir
-                top = 46
+                top = 42
                 left = 20
             else
                 top = 10
@@ -574,16 +574,25 @@ sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
             end if
             avail = r[2] - left - 20
             boxH = r[3] - top - 22
+            ' Biggest size that fits on one line, else on two lines.
             lines = 1
-            if boxH >= 100 then lines = 2
-            size = 30
-            for each tryS in [50, 44, 38, 34, 30]
-                perLine = Int(avail / (tryS * 0.56))
-                if Len(label) <= perLine * lines and tryS * 1.25 * lines <= boxH + 10
+            size = 0
+            for each tryS in [50, 44, 38, 34]
+                if Len(label) <= Int(avail / (tryS * 0.56)) and tryS * 1.3 <= boxH + 10
                     size = tryS
                     exit for
                 end if
             end for
+            if size = 0
+                lines = 2
+                size = 26
+                for each tryS in [40, 36, 32, 30, 28, 26]
+                    if Len(label) <= Int(avail / (tryS * 0.56)) * 2 and tryS * 2.4 <= boxH + 12
+                        size = tryS
+                        exit for
+                    end if
+                end for
+            end if
             t.txt.translation = [left, top]
             t.txt.width = avail
             t.txt.height = boxH

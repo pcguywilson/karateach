@@ -65,7 +65,7 @@
 
         <!-- Spoken answer after a miss -->
         <Group id="revealLayer" visible="false">
-            <Rectangle width="1920" height="1080" color="0x14213DDD" />
+            <Rectangle width="1920" height="1080" color="0x14213DF2" />
             <Label id="rvLang" translation="[0,150]" width="1920" height="70" horizAlign="center" />
             <Poster uri="pkg:/images/card_big.png" translation="[210,240]" width="1500" height="560" loadDisplayMode="scaleToFill" />
             <Label id="rvWord" translation="[260,270]" width="1400" height="300" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
