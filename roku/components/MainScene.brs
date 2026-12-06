@@ -544,8 +544,12 @@ function TileRects(g as string, lay as string, lab as string) as object
         if g = "soccer"
             return [[700, 286, 520, 146], [70, 456, 470, 170], [1380, 456, 470, 170], [700, 728, 520, 146]]
         end if
-        if g = "kart"
+        if g = "kart" or g = "baseball"
             return [[30, 330, 450, 170], [500, 330, 450, 170], [970, 330, 450, 170], [1440, 330, 450, 170]]
+        end if
+        if g = "dodgeball" or g = "sumo" or g = "boards" or g = "revenge"
+            ' A row along the bottom, clear of the players in the middle of the screen.
+            return [[30, 815, 450, 160], [500, 815, 450, 160], [970, 815, 450, 160], [1440, 815, 450, 160]]
         end if
         if lab = "dir"
             ' North, West, East, South as a diamond
@@ -559,6 +563,27 @@ function TileRects(g as string, lay as string, lab as string) as object
         return [[170, 790, 640, 190], [1110, 790, 640, 190]]
     end if
     return []
+end function
+
+' Biggest text size that fits a label in a tile: one line if it can, else two.
+' Returns [size, lines].
+function FitTileText(label as string, r as object, isDir as boolean) as object
+    if isDir
+        top = 42
+        left = 20
+    else
+        top = 10
+        left = 84
+    end if
+    avail = r[2] - left - 20
+    boxH = r[3] - top - 22
+    for each tryS in [50, 44, 38, 34]
+        if Len(label) <= Int(avail / (tryS * 0.56)) and tryS * 1.3 <= boxH + 10 then return [tryS, 1]
+    end for
+    for each tryS in [40, 36, 32, 30, 28, 26]
+        if Len(label) <= Int(avail / (tryS * 0.56)) * 2 and tryS * 2.4 <= boxH + 12 then return [tryS, 2]
+    end for
+    return [26, 2]
 end function
 
 sub BuildTiles()
@@ -584,7 +609,16 @@ sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
     ' The phone picks the labels (numbers, or directions when the answers are number words).
     rects = TileRects(g, lay, lab)
     n = rects.Count()
+    m.curLay = lay
     compass = ["NORTH", "WEST", "EAST", "SOUTH"]
+    ' One text size for every tile, so no answer looks smaller than the others.
+    shared = 50
+    for i = 0 to n - 1
+        if choices <> invalid and i < choices.Count()
+            fit = FitTileText(Txt(choices[i]), rects[i], lab = "dir")
+            if fit[0] < shared then shared = fit[0]
+        end if
+    end for
     for i = 0 to 3
         t = m.tiles[i]
         if i < n and choices <> invalid and i < choices.Count()
@@ -611,25 +645,9 @@ sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
             end if
             avail = r[2] - left - 20
             boxH = r[3] - top - 22
-            ' Biggest size that fits on one line, else on two lines.
+            size = shared
             lines = 1
-            size = 0
-            for each tryS in [50, 44, 38, 34]
-                if Len(label) <= Int(avail / (tryS * 0.56)) and tryS * 1.3 <= boxH + 10
-                    size = tryS
-                    exit for
-                end if
-            end for
-            if size = 0
-                lines = 2
-                size = 26
-                for each tryS in [40, 36, 32, 30, 28, 26]
-                    if Len(label) <= Int(avail / (tryS * 0.56)) * 2 and tryS * 2.4 <= boxH + 12
-                        size = tryS
-                        exit for
-                    end if
-                end for
-            end if
+            if Len(label) > Int(avail / (size * 0.56)) then lines = 2
             t.txt.translation = [left, top]
             t.txt.width = avail
             t.txt.height = boxH

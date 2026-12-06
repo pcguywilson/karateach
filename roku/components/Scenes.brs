@@ -154,14 +154,15 @@ end sub
 sub PopText(a as object, t0 as float, burst as string)
     K(a, "ovText", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
     K(a, "ovTextSh", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
-    K(a, "ovText", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.25, 1.25], [1.0, 1.0]])
-    K(a, "ovTextSh", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.25, 1.25], [1.0, 1.0]])
+    K(a, "ovText", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.1, 1.1], [0.85, 0.85]])
+    K(a, "ovTextSh", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.1, 1.1], [0.85, 0.85]])
     if burst <> ""
         b = m.top.findNode("ovBurst")
         b.uri = "pkg:/images/" + burst + ".png"
         b.translation = [700, 340]
+        b.scaleRotateCenter = [0, 0]
         K(a, "ovBurst", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
-        K(a, "ovBurst", "scale", [t0, t0 + 0.2, t0 + 0.35], [[0.1, 0.1], [1.5, 1.5], [1.3, 1.3]])
+        K(a, "ovBurst", "scale", [t0, t0 + 0.2, t0 + 0.35], [[0.1, 0.1], [1.2, 1.2], [1.0, 1.0]])
         K(a, "ovBurst", "rotation", [t0, t0 + 2.0], [0.0, 0.4])
     end if
 end sub
@@ -258,9 +259,8 @@ sub PlayOops()
         PlaySfxAt("whoosh", 0.0)
         PlaySfxAt("snap", 0.45)
     end if
-    m.top.findNode("ovText").translation = [0, 200]
-    m.top.findNode("ovTextSh").translation = [8, 208]
     PopText(a, 0.1, "")
+    PlaceCheer()
     PlayAnim(a)
 end sub
 
@@ -359,7 +359,36 @@ sub PlayHit(g as string, kind as string, ok as integer, lay as string)
         PlayAnim(a)
         PlaySfxAt("ding", 0.0)
     end if
+    PlaceCheer()
     if kind <> "bosshit" and kind <> "bossfall" then HitExtra()
+end sub
+
+' Where the cheer word goes in each game: a clear spot away from the question card,
+' the answer tiles and the action. Returns the centre [x, y].
+function CheerSpot() as object
+    g = m.curGame
+    lay = m.curLay
+    if lay = invalid then lay = ""
+    if g = "soccer" then return [560, 740]
+    if g = "ninja" then return [1200, 430]
+    if g = "basketball" then return [1150, 420]
+    if g = "kart" then return [960, 600]
+    if g = "boss" then return [800, 400]
+    if g = "dodgeball" or g = "sumo" or g = "boards" or g = "revenge" then return [960, 560]
+    if lay = "pick4" then return [1400, 420]
+    return [960, 560]
+end function
+
+' Moves the cheer word (and its burst) to the game's clear spot.
+sub PlaceCheer()
+    spot = CheerSpot()
+    cx = spot[0]
+    cy = spot[1]
+    m.top.findNode("ovText").translation = [cx - 960, cy - 100]
+    m.top.findNode("ovTextSh").translation = [cx - 952, cy - 92]
+    b = m.top.findNode("ovBurst")
+    b.scaleRotateCenter = [260, 180]
+    b.translation = [cx - 260, cy - 180]
 end sub
 
 sub SoccerGoal(ok as integer)
@@ -383,17 +412,14 @@ sub SoccerGoal(ok as integer)
     K(a, "keeper", "translation", [0.3, 0.7], [[840.0, 440.0], dives[ok][0]])
     K(a, "keeper", "rotation", [0.3, 0.7], [0.0, dives[ok][1]])
     PopText(a, 1.0, "burst_y")
-    ' The cheer pops up beside the goal, not over it, so the ball stays in view in the net.
-    m.top.findNode("ovBurst").translation = [300, 560]
-    m.top.findNode("ovText").translation = [-380, 640]
-    m.top.findNode("ovTextSh").translation = [-372, 648]
     PlayAnim(a)
     PlaySfxAt("kick", 0.2)
     PlaySfxAt("cheer", 1.0)
 end sub
 
 sub BoardBreak(side as integer)
-    if side < 0 or side > 1 then side = 0
+    if side < 0 then side = 0
+    side = side mod 2
     bx = 360.0 + side * 900
     s = side.ToStr()
     kx = bx + 280
@@ -442,8 +468,6 @@ sub Swish()
     K(a, "bball", "rotation", [0.2, 1.1], [0.0, -10.0])
     K(a, "bball", "scale", [0.2, 0.9], [[1.0, 1.0], [0.8, 0.8]])
     PopText(a, 0.95, "burst_y")
-    m.top.findNode("ovText").translation = [-300, 120]
-    m.top.findNode("ovTextSh").translation = [-292, 128]
     PlayAnim(a)
     PlaySfxAt("whoosh", 0.2)
     PlaySfxAt("ding", 0.95)
@@ -462,8 +486,6 @@ sub StarThrow()
     K(a, "star", "rotation", [0.15, 0.55], [0.0, -18.0])
     K(a, "target", "rotation", [0.55, 0.65, 0.8, 0.95], [0.0, 0.05, -0.03, 0.0])
     PopText(a, 0.6, "burst_y")
-    m.top.findNode("ovText").translation = [-300, 120]
-    m.top.findNode("ovTextSh").translation = [-292, 128]
     PlayAnim(a)
     PlaySfxAt("whoosh", 0.1)
     PlaySfxAt("crack", 0.55)
@@ -519,8 +541,6 @@ sub BossHit()
     K(a, "senOuch", "translation", [0.25, 0.35, 0.45, 0.55, 0.65], [[1280.0, 440.0], [1310.0, 440.0], [1260.0, 440.0], [1300.0, 440.0], [1280.0, 440.0]])
     K(a, "hat", "translation", [0.25, 0.45, 0.7], [[1340.0, 400.0], [1340.0, 320.0], [1340.0, 400.0]])
     PopText(a, 0.25, "burst_r")
-    m.top.findNode("ovText").translation = [-380, 60]
-    m.top.findNode("ovTextSh").translation = [-372, 68]
     PlayAnim(a)
     PlaySfxAt("bonk", 0.25)
 end sub

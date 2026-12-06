@@ -12,12 +12,12 @@ import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
   { id: "soccer", name: "Soccer Penalty Kicks", layout: "pick4", built: true },
-  { id: "boards", name: "Board Breaking", layout: "pick2", built: true },
+  { id: "boards", name: "Board Breaking", layout: "pick4", built: true },
   { id: "baseball", name: "Baseball Batting", layout: "say", built: true },
   { id: "basketball", name: "Basketball Free Throws", layout: "pick4", built: true },
   { id: "kart", name: "Go-Kart Race", layout: "pick4", built: true },
-  { id: "sumo", name: "Sumo Push", layout: "pick2", built: true },
-  { id: "dodgeball", name: "Dodgeball", layout: "pick2", built: true },
+  { id: "sumo", name: "Sumo Push", layout: "pick4", built: true },
+  { id: "dodgeball", name: "Dodgeball", layout: "pick4", built: true },
   { id: "ninja", name: "Ninja Stars", layout: "match", built: true },
 ];
 
@@ -265,7 +265,7 @@ function startGame(gameId) {
   S.sess = {
     game: gameId,
     title: isBoss ? "Boss: Sensei Grumbles" : isRevenge ? "Revenge Round" : g.name,
-    layout: isBoss ? "mix" : isRevenge ? "pick2" : g.layout,
+    layout: isBoss ? "mix" : isRevenge ? "pick4" : g.layout,
     qn: 0,
     qt: isBoss ? 0 : isRevenge ? list.length : QUESTIONS_PER_GAME,
     right: 0,
@@ -375,7 +375,8 @@ function intro() {
 function pickLayout(sess) {
   if (sess.layout !== "mix") return sess.layout;
   const r = Math.random();
-  return r < 0.4 ? "pick4" : r < 0.75 ? "pick2" : "say";
+  // Four choices or saying it: two choices would be a coin flip.
+  return r < 0.65 ? "pick4" : "say";
 }
 
 function nextQuestion() {
@@ -453,10 +454,12 @@ function hasNumberAnswers(q) {
 function labelStyle(game, q) {
   // When the answers are numbers (counting words), number labels would be confusing.
   if (q && hasNumberAnswers(q)) return "dir";
-  if (game === "kart") return "num";
+  // Games with the answers in a row along the screen are numbered 1 to 4.
+  if (ROW_GAMES.includes(game)) return "num";
   return Math.random() < 0.5 ? "num" : "dir";
 }
 
+const ROW_GAMES = ["kart", "baseball", "dodgeball", "sumo", "boards", "revenge"];
 const DIRS = { 4: ["North", "West", "East", "South"], 2: ["Left", "Right"] };
 function choiceLabel(q, i) {
   const n = q.choices.length;

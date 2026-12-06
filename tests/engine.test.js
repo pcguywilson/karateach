@@ -61,7 +61,7 @@ test("questions have the right answer among the choices, no duplicates", () => {
         assert.equal(q.kind, "say");
         assert.ok(q.accept.length > 0);
         const fb = sayFallback(q, rng);
-        assert.equal(fb.choices.length, 2);
+        assert.equal(fb.choices.length, 4);
         assert.equal(fb.choices[fb.correct], q.answer);
         continue;
       }

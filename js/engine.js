@@ -254,12 +254,13 @@ export function pickWay(term, layout, ways = {}, rng = Math.random) {
 // Say It fallback: two English tiles, the right one and one other.
 export function sayFallback(question, rng = Math.random) {
   const term = termById(question.termId);
+  // Four choices, so tapping is never a coin flip.
   let wrong;
-  if (term.kind === "fact") wrong = shuffle(term.wrong, rng)[0];
-  else wrong = distractTerms(term, "en", 1, rng)[0];
-  const choices = shuffle([question.answer, wrong], rng);
+  if (term.kind === "fact") wrong = shuffle(term.wrong, rng).slice(0, 3);
+  else wrong = distractTerms(term, "en", 3, rng);
+  const choices = shuffle([question.answer, ...wrong], rng);
   const way = term.kind === "fact" ? "fact" : `${question.lang}>en`;
-  return { ...question, way, kind: "pick", sub: "Say left or right", choices, correct: choices.indexOf(question.answer) };
+  return { ...question, way, kind: "pick", sub: "Pick the answer", choices, correct: choices.indexOf(question.answer) };
 }
 
 export function starsFor(right, total) {
