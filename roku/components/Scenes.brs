@@ -246,10 +246,14 @@ sub SoccerGoal(ok as integer)
     K(a, "goal", "scale", [0.7, 0.8, 0.95, 1.1], [[1.0, 1.0], [1.03, 1.06], [0.99, 0.98], [1.0, 1.0]])
     K(a, "keeper", "translation", [0.3, 0.7], [[840.0, 440.0], dives[ok][0]])
     K(a, "keeper", "rotation", [0.3, 0.7], [0.0, dives[ok][1]])
-    PopText(a, 0.8, "burst_y")
+    PopText(a, 1.0, "burst_y")
+    ' The cheer pops up beside the goal, not over it, so the ball stays in view in the net.
+    m.top.findNode("ovBurst").translation = [300, 560]
+    m.top.findNode("ovText").translation = [-380, 640]
+    m.top.findNode("ovTextSh").translation = [-372, 648]
     PlayAnim(a)
     PlaySfxAt("kick", 0.2)
-    PlaySfxAt("cheer", 0.8)
+    PlaySfxAt("cheer", 1.0)
 end sub
 
 sub BoardBreak(side as integer)
