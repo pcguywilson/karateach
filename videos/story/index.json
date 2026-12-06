@@ -1,1 +1,106 @@
-{}
+{
+ "finale": {
+  "file": "videos/story/finale.mp4",
+  "secs": 12.2
+ },
+ "mid-baseball-1": {
+  "file": "videos/story/mid-baseball-1.mp4",
+  "secs": 10
+ },
+ "mid-baseball-2": {
+  "file": "videos/story/mid-baseball-2.mp4",
+  "secs": 10
+ },
+ "mid-basketball-1": {
+  "file": "videos/story/mid-basketball-1.mp4",
+  "secs": 10
+ },
+ "mid-basketball-2": {
+  "file": "videos/story/mid-basketball-2.mp4",
+  "secs": 10
+ },
+ "mid-boards-1": {
+  "file": "videos/story/mid-boards-1.mp4",
+  "secs": 10
+ },
+ "mid-boards-2": {
+  "file": "videos/story/mid-boards-2.mp4",
+  "secs": 10
+ },
+ "mid-dodgeball-1": {
+  "file": "videos/story/mid-dodgeball-1.mp4",
+  "secs": 10
+ },
+ "mid-dodgeball-2": {
+  "file": "videos/story/mid-dodgeball-2.mp4",
+  "secs": 10
+ },
+ "mid-kart-1": {
+  "file": "videos/story/mid-kart-1.mp4",
+  "secs": 10
+ },
+ "mid-kart-2": {
+  "file": "videos/story/mid-kart-2.mp4",
+  "secs": 10
+ },
+ "mid-ninja-1": {
+  "file": "videos/story/mid-ninja-1.mp4",
+  "secs": 10
+ },
+ "mid-ninja-2": {
+  "file": "videos/story/mid-ninja-2.mp4",
+  "secs": 10
+ },
+ "mid-soccer-1": {
+  "file": "videos/story/mid-soccer-1.mp4",
+  "secs": 10.6
+ },
+ "mid-soccer-2": {
+  "file": "videos/story/mid-soccer-2.mp4",
+  "secs": 10
+ },
+ "mid-sumo-1": {
+  "file": "videos/story/mid-sumo-1.mp4",
+  "secs": 10
+ },
+ "mid-sumo-2": {
+  "file": "videos/story/mid-sumo-2.mp4",
+  "secs": 10
+ },
+ "opening": {
+  "file": "videos/story/opening.mp4",
+  "secs": 13.7
+ },
+ "won-baseball": {
+  "file": "videos/story/won-baseball.mp4",
+  "secs": 10
+ },
+ "won-basketball": {
+  "file": "videos/story/won-basketball.mp4",
+  "secs": 10
+ },
+ "won-boards": {
+  "file": "videos/story/won-boards.mp4",
+  "secs": 10
+ },
+ "won-dodgeball": {
+  "file": "videos/story/won-dodgeball.mp4",
+  "secs": 10
+ },
+ "won-kart": {
+  "file": "videos/story/won-kart.mp4",
+  "secs": 10
+ },
+ "won-ninja": {
+  "file": "videos/story/won-ninja.mp4",
+  "secs": 10
+ },
+ "won-soccer": {
+  "file": "videos/story/won-soccer.mp4",
+  "secs": 10
+ },
+ "won-sumo": {
+  "file": "videos/story/won-sumo.mp4",
+  "secs": 10
+ }
+}
