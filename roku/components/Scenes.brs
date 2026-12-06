@@ -194,12 +194,12 @@ end sub
 
 ' ---------- right answers ----------
 
-sub PlayHit(g as string, k as string, ok as integer, lay as string)
+sub PlayHit(g as string, kind as string, ok as integer, lay as string)
     StopAnims()
     ClearOverlay()
-    if k = "bosshit"
+    if kind = "bosshit"
         BossHit()
-    else if k = "bossfall"
+    else if kind = "bossfall"
         BossFall()
     else if g = "soccer"
         SoccerGoal(ok)

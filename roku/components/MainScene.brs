@@ -149,25 +149,25 @@ end function
 
 function Txt(v as dynamic) as string
     if v = invalid then return ""
-    k = type(v)
-    if k = "String" or k = "roString" then return v
-    if k = "Integer" or k = "roInteger" or k = "LongInteger" or k = "roLongInteger" then return v.ToStr()
-    if k = "Float" or k = "roFloat" or k = "Double" or k = "roDouble" then return Int(v).ToStr()
-    if k = "Boolean" or k = "roBoolean" then return v.ToStr()
+    t = type(v)
+    if t = "String" or t = "roString" then return v
+    if t = "Integer" or t = "roInteger" or t = "LongInteger" or t = "roLongInteger" then return v.ToStr()
+    if t = "Float" or t = "roFloat" or t = "Double" or t = "roDouble" then return Int(v).ToStr()
+    if t = "Boolean" or t = "roBoolean" then return v.ToStr()
     return ""
 end function
 
 function IsTrue(v as dynamic) as boolean
     if v = invalid then return false
-    k = type(v)
-    if k = "Boolean" or k = "roBoolean" then return v
+    t = type(v)
+    if t = "Boolean" or t = "roBoolean" then return v
     return false
 end function
 
 function Num(v as dynamic, fallback as dynamic) as dynamic
     if v = invalid then return fallback
-    k = type(v)
-    if k = "String" or k = "roString" then return fallback
+    t = type(v)
+    if t = "String" or t = "roString" then return fallback
     return v
 end function
 
@@ -333,10 +333,10 @@ sub RenderMenu(x as object)
             note.text = "locked"
         else
             stars = Num(it.stars, 0)
-            for k = 0 to 2
+            for si = 0 to 2
                 uri = "pkg:/images/star_empty.png"
-                if k < stars then uri = "pkg:/images/star.png"
-                NewPoster(g, "", uri, 590 + k * 70, 30, 64, 64)
+                if si < stars then uri = "pkg:/images/star.png"
+                NewPoster(g, "", uri, 590 + si * 70, 30, 64, 64)
             end for
         end if
         i = i + 1
@@ -560,19 +560,19 @@ sub BuildTiles()
         m.tilesGroup.appendChild(g)
         bgp = NewPoster(g, "tileBg" + i.ToStr(), "pkg:/images/tile_" + i.ToStr() + ".png", 0, 0, 400, 160)
         badge = NewPoster(g, "", "pkg:/images/badge.png", 10, 10, 64, 64)
-        num = NewLabel(g, "", 10, 10, 64, 64, 36, m.ink, true)
+        numL = NewLabel(g, "", 10, 10, 64, 64, 36, m.ink, true)
         cap = NewLabel(g, "", 0, 10, 390, 40, 30, m.ink, true)
         cap.horizAlign = "center"
-        txt = NewLabel(g, "", 20, 20, 360, 120, 48, m.ink, true)
-        txt.wrap = true
-        txt.maxLines = 2
-        m.tiles.push({ group: g, bg: bgp, badge: badge, num: num, cap: cap, txt: txt })
+        txtL = NewLabel(g, "", 20, 20, 360, 120, 48, m.ink, true)
+        txtL.wrap = true
+        txtL.maxLines = 2
+        m.tiles.push({ group: g, bg: bgp, badge: badge, num: numL, cap: cap, txt: txtL })
     end for
 end sub
 
 ' Each tile shows either a number badge or a direction word, never both.
 sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
-    if g = "kart" then lab = "num"
+    ' The phone picks the labels (numbers, or directions when the answers are number words).
     rects = TileRects(g, lay, lab)
     n = rects.Count()
     compass = ["NORTH", "WEST", "EAST", "SOUTH"]
@@ -703,16 +703,16 @@ sub RenderQuestion(x as object)
     if ev <> invalid and Num(ev.id, -1) <> m.lastEv
         m.lastEv = Num(ev.id, -1)
         StopTimer()
-        k = Txt(ev.k)
+        kind = Txt(ev.k)
         pick = Num(ev.pick, -1)
         ok = Num(ev.ok, -1)
         if lay <> "say" then MarkTiles(pick, ok)
-        if k = "miss" and IsTrue(ev.big)
+        if kind = "miss" and IsTrue(ev.big)
             PlayMiss(Num(ev.sc, 0))
-        else if k = "miss"
+        else if kind = "miss"
             PlayOops()
         else
-            PlayHit(g, k, ok, lay)
+            PlayHit(g, kind, ok, lay)
         end if
     end if
 end sub
