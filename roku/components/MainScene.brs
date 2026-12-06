@@ -372,6 +372,7 @@ sub RenderHud(x as object)
         if hp < 0 then hp = 0
         m.top.findNode("hpFill").width = Int(508 * hp / hpMax)
     end if
+    m.musicOff = (h.music <> invalid and not IsTrue(h.music))
     SetMusicDuck(IsTrue(h.mic))
 end sub
 

@@ -3,7 +3,7 @@
 
 import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED } from "./engine.js";
-import { matchesAnswer, parsePick, matchChoice } from "./voice.js";
+import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
 import { Ear, canListen, speak, hush as hushPhone, clipName, unlockAudio, preloadClip, PAUSE, soundCheck, setSpeakSink, clipMs } from "./speech.js";
 import { HOWTO, howtoClip } from "./howto.js";
@@ -138,6 +138,7 @@ function hud() {
     hp: sess && sess.game === "boss" ? sess.hp : -1,
     hpMax: BOSS_HP,
     mic: !!S.listening,
+    music: store.music !== false,
   };
 }
 
@@ -293,7 +294,7 @@ function nextQuestion() {
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
   q.qid = ++qid;
   q.dur = sess.game === "boss" && q.kind !== "say" ? speed().boss : speed().answer;
-  q.lab = labelStyle(sess.game);
+  q.lab = labelStyle(sess.game, q);
   preloadAnswer(q);
   S.q = q;
   S.heard = "";
@@ -324,7 +325,14 @@ function nextMatch(sess) {
 }
 
 // Each multiple-choice question is labelled with numbers or with directions, never both.
-function labelStyle(game) {
+const NUMBER_ANSWER = /^(one|two|three|four|five|six|seven|eight|nine|ten)$/;
+function hasNumberAnswers(q) {
+  return (q.choices || []).some((c) => NUMBER_ANSWER.test(normalize(c).join(" ")));
+}
+
+function labelStyle(game, q) {
+  // When the answers are numbers (counting words), number labels would be confusing.
+  if (q && hasNumberAnswers(q)) return "dir";
   if (game === "kart") return "num";
   return Math.random() < 0.5 ? "num" : "dir";
 }
@@ -372,7 +380,7 @@ function toFallback() {
   q.qid = ++qid;
   q.dur = speed().answer;
   q.wasSay = true;
-  q.lab = labelStyle(S.sess.game);
+  q.lab = labelStyle(S.sess.game, q);
   S.q = q;
   S.heard = "";
   armTimer();
@@ -407,6 +415,12 @@ function listen() {
         if (q.tries >= 2) toFallback();
       }
       return;
+    }
+    // Saying a tile's exact words wins, so "four" picks the tile that says Four.
+    for (const t of texts) {
+      const said = normalize(t).join(" ");
+      const exact = said ? q.choices.findIndex((c) => normalize(c).join(" ") === said) : -1;
+      if (exact >= 0) return judge(exact === q.correct, exact);
     }
     for (const t of texts) {
       const pick = parsePick(t, q.choices.length);
@@ -787,6 +801,7 @@ function render() {
         .map(([id, sp]) => `<button class="big ${speed() === sp ? "sel" : ""}" data-act="speed" data-id="${id}">${sp.label}<small>${sp.answer / 1000}s to answer</small></button>`)
         .join("")}</div>
       <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
+      <label class="check"><input type="checkbox" id="musicOn" ${store.music !== false ? "checked" : ""}> Music on the TV</label>
       <label>Voice plays on</label>
       <div class="speeds two">${[["tv", "📺 TV"], ["phone", "📱 Phone"]]
         .map(([id, l]) => `<button class="big ${(store.soundOn || "tv") === id ? "sel" : ""}" data-act="soundOn" data-id="${id}">${l}</button>`)
@@ -799,6 +814,14 @@ function render() {
       <button class="big go" data-act="closeSettings">Close</button>`;
     return;
   }
+}
+
+// Settings checkboxes, kept before the settings screen redraws.
+function keepChecks() {
+  const u = document.querySelector("#unlockAll");
+  const mu = document.querySelector("#musicOn");
+  if (u) store.unlockAll = u.checked;
+  if (mu) store.music = mu.checked;
 }
 
 // Plays the same word three ways and reports what the phone did, to find why there is no sound.
@@ -908,10 +931,12 @@ function onAct(act, el) {
       S.screen = "players";
       return render();
     case "speed":
+      keepChecks();
       store.speed = el.dataset.id;
       save();
       return render();
     case "soundOn":
+      keepChecks();
       store.soundOn = el.dataset.id;
       save();
       applySoundOut();
@@ -920,6 +945,7 @@ function onAct(act, el) {
       return testSound();
     case "closeSettings":
       store.unlockAll = document.querySelector("#unlockAll").checked;
+      store.music = document.querySelector("#musicOn").checked;
       save();
       S.screen = player() ? "games" : "players";
       return render();

@@ -498,7 +498,7 @@ sub SetMusicDuck(on as boolean)
 end sub
 
 sub UpdateMusic()
-    on = IsTrue(m.micOn) or IsTrue(m.voiceOn)
+    on = IsTrue(m.micOn) or IsTrue(m.voiceOn) or IsTrue(m.musicOff)
     if on = m.musicDucked then return
     m.musicDucked = on
     if m.musicName = "" then return
@@ -525,11 +525,21 @@ sub PlayVoice(say as object)
         return
     end if
     content = CreateObject("roSGNode", "ContentNode")
+    fs = CreateObject("roFileSystem")
     for each u in urls
+        ' Prefer the copy packed into the channel: .../karateach/audio/x.mp3 -> pkg:/audio/x.mp3
+        local = ""
+        at = Instr(1, u, "/audio/")
+        if at > 0 then local = "pkg:" + Mid(u, at)
         item = content.createChild("ContentNode")
-        item.url = u
+        if local <> "" and fs.Exists(local)
+            item.url = local
+        else
+            item.url = u
+        end if
         item.streamFormat = "mp3"
     end for
+    print "voice play "; urls.Count(); " "; urls[0]
     m.voice.contentIsPlaylist = true
     m.voice.content = content
     m.voiceOn = true
@@ -539,6 +549,7 @@ end sub
 
 sub onVoiceState()
     st = m.voice.state
+    print "voice state "; st; " "; m.voice.errorMsg
     if st = "finished" or st = "stopped" or st = "error"
         if m.voiceOn
             m.voiceOn = false

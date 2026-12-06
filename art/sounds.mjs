@@ -162,13 +162,21 @@ const SFX = {
 
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
+// Sections so the loop doesn't repeat every few seconds: A A B A C B, four bars each,
+// with a quieter breakdown (no drums, no lead) in C.
+const SECTIONS = [0, 0, 1, 0, 2, 1];
+const ALT_PROG = { 1: [5, 7, 0, 7], 2: [9, 5, 7, 0] };
+
 function song({ bpm, root, progression, scale, bars, seedVal, leadWave = "square", drums = true }) {
   seed = seedVal;
   const beat = 60 / bpm;
   const barLen = beat * 4;
   const d = buffer(barLen * bars);
   for (let b = 0; b < bars; b++) {
-    const chord = progression[b % progression.length];
+    const section = SECTIONS[Math.floor(b / 4) % SECTIONS.length];
+    const prog = section === 0 ? progression : ALT_PROG[section].map((c) => (scale === "minor" && c === 9 ? 8 : c));
+    const chord = prog[b % prog.length];
+    const calm = section === 2;
     const t0 = b * barLen;
     // bass: root on each beat, octave on off-beats
     for (let q = 0; q < 8; q++) {
@@ -184,13 +192,13 @@ function song({ bpm, root, progression, scale, bars, seedVal, leadWave = "square
     }
     // melody: pentatonic eighth notes, repeating every 2 bars
     const pent = scale === "minor" ? [0, 3, 5, 7, 10, 12] : [0, 2, 4, 7, 9, 12];
-    if (b % 2 === 0) seed = seedVal + (b % 4) * 7;
+    if (b % 2 === 0) seed = seedVal + section * 101 + (b % 4) * 7;
     for (let q = 0; q < 8; q++) {
-      if (rand() < 0.25) continue;
+      if (rand() < (calm ? 0.7 : 0.3)) continue;
       const n = root + 12 + pent[Math.floor(rand() * pent.length)] + (chord > 5 ? 0 : 0);
       tone(d, t0 + q * beat / 2, beat / 2 * 0.85, () => NOTE(n), leadWave, 0.12, "pluck");
     }
-    if (drums) {
+    if (drums && !calm) {
       for (let q = 0; q < 4; q++) {
         tone(d, t0 + q * beat, 0.12, (t) => 120 - 400 * t, "sine", q % 2 ? 0 : 0.6, "pluck");
         if (q % 2) noiseBurst(d, t0 + q * beat, 0.12, 0.25, 5000, (t) => Math.exp(-t * 30));
@@ -202,10 +210,10 @@ function song({ bpm, root, progression, scale, bars, seedVal, leadWave = "square
 }
 
 const MUSIC = {
-  soccer: () => song({ bpm: 132, root: 60, progression: [0, 5, 7, 5], scale: "major", bars: 16, seedVal: 11 }),
-  dojo: () => song({ bpm: 112, root: 57, progression: [0, 3, 5, 3], scale: "minor", bars: 16, seedVal: 29, leadWave: "tri" }),
-  baseball: () => song({ bpm: 140, root: 62, progression: [0, 7, 5, 7], scale: "major", bars: 16, seedVal: 53 }),
-  boss: () => song({ bpm: 150, root: 52, progression: [0, 1, 0, 6], scale: "minor", bars: 16, seedVal: 71 }),
+  soccer: () => song({ bpm: 132, root: 60, progression: [0, 5, 7, 5], scale: "major", bars: 48, seedVal: 11 }),
+  dojo: () => song({ bpm: 112, root: 57, progression: [0, 3, 5, 3], scale: "minor", bars: 48, seedVal: 29, leadWave: "tri" }),
+  baseball: () => song({ bpm: 140, root: 62, progression: [0, 7, 5, 7], scale: "major", bars: 48, seedVal: 53 }),
+  boss: () => song({ bpm: 150, root: 52, progression: [0, 1, 0, 6], scale: "minor", bars: 48, seedVal: 71 }),
 };
 
 for (const [name, make] of Object.entries(SFX)) {
@@ -219,7 +227,7 @@ for (const [name, make] of Object.entries(MUSIC)) {
   const mp3 = path.join(outDir, `music_${name}.mp3`);
   const data = make();
   for (let i = 0; i < data.length; i++) data[i] *= 0.7;
-  writeWav(wav, data, 0.4);
+  writeWav(wav, data, 0.22);
   const r = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-ac", "1", "-b:a", "64k", mp3], { encoding: "utf8" });
   if (r.status !== 0) console.error(`ffmpeg failed for ${name}`, r.stderr);
   else console.log(`music_${name}.mp3 ${fs.statSync(mp3).size}`);
