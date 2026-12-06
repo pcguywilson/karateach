@@ -546,6 +546,31 @@ function record(term, right) {
   } else p.missWeights[term] = Math.min(3, w + 1);
 }
 
+// ----- funny reaction clips (videos/react, listed in index.json) -----
+// After some answers the TV plays a few-second clip that fits the game: a dodge
+// or a goal after a right answer, a bonk or a pratfall after a wrong one.
+const REACT_CHANCE = 0.4;
+let reactions = {};
+const lastReact = {};
+fetch("videos/react/index.json", { cache: "no-cache" })
+  .then((r) => (r.ok ? r.json() : {}))
+  .then((j) => (reactions = j || {}))
+  .catch(() => {});
+
+function maybeReact(game, kind, then) {
+  const list = (reactions[game] && reactions[game][kind]) || [];
+  if (!list.length || Math.random() >= REACT_CHANCE) return then();
+  const key = `${game}-${kind}`;
+  const pool = list.length > 1 ? list.filter((c) => c.file !== lastReact[key]) : list;
+  const clip = pool[Math.floor(Math.random() * pool.length)];
+  lastReact[key] = clip.file;
+  const q = S.q;
+  tv({ s: "video", g: game, vid: { id: ++storyId, url: new URL(clip.file, PAGE_BASE).href, full: true } });
+  later(clip.secs * 1000 + 1200, () => {
+    if (S.q === q) then();
+  });
+}
+
 function judge(right, pick) {
   const sess = S.sess;
   const q = S.q;
@@ -572,7 +597,8 @@ function judge(right, pick) {
       if (S.q !== q || S.phase !== "result") return;
       if (!bossDone && (sess.streak === 3 || sess.streak === 5)) {
         celebrate(sess.streak === 3 ? "3 in a row!" : "5 in a row!", nextQuestion);
-      } else nextQuestion();
+      } else if (!bossDone) maybeReact(sess.game, "right", nextQuestion);
+      else nextQuestion();
     }));
   } else {
     sess.streak = 0;
@@ -586,7 +612,9 @@ function judge(right, pick) {
     save();
     render();
     tvQuestion();
-    later((big ? MISS_MS : OOPS_MS) + speed().linger / 2, reveal);
+    later((big ? MISS_MS : OOPS_MS) + speed().linger / 2, () => {
+      if (S.q === q && S.phase === "result") maybeReact(sess.game, "wrong", reveal);
+    });
   }
 }
 

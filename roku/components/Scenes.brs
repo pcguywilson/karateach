@@ -659,6 +659,17 @@ sub RenderVideo(x as object)
     c.font = GetFont(26, false)
     c.color = "0xC8D0E0FF"
     c.text = Txt(v.credit)
+    ' Reaction clips fill the screen; story videos sit under a title.
+    clip = m.top.findNode("clip")
+    if IsTrue(v.full)
+        clip.translation = [0, 0]
+        clip.width = 1920
+        clip.height = 1080
+    else
+        clip.translation = [320, 150]
+        clip.width = 1280
+        clip.height = 810
+    end if
     ' Roku plays one stream at a time: the music and the voice stop first.
     m.voice.control = "stop"
     m.voiceOn = false
