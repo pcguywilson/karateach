@@ -110,51 +110,99 @@ function sayOne(text, lang) {
   });
 }
 
-// Recorded clips live in audio/<lang>/<name>.mp3. A clip that is missing or fails
-// falls back to the phone's own voice.
-let clipPlayer = null;
-const missingClips = new Set();
+// Recorded clips live in audio/<lang>/<name>.mp3 and play through Web Audio, which
+// keeps working after the first tap even when the clip starts from a timer (phone
+// browsers block <audio> that starts without a tap). A clip that is missing or
+// fails falls back to the phone's own voice.
+const AC = typeof window !== "undefined" ? window.AudioContext || window.webkitAudioContext : null;
+let ctx = null;
+let current = null;
+const buffers = new Map(); // url -> Promise<AudioBuffer|null>
 
-function playClip(url) {
+// Call from a tap: phones only let sound start after the page was touched.
+export function unlockAudio() {
+  if (!AC) return;
+  if (!ctx) ctx = new AC();
+  if (ctx.state !== "running") ctx.resume().catch(() => {});
+  if (!unlockAudio.done) {
+    unlockAudio.done = true;
+    const src = ctx.createBufferSource();
+    src.buffer = ctx.createBuffer(1, 1, 22050);
+    src.connect(ctx.destination);
+    src.start(0);
+  }
+}
+
+export function preloadClip(url) {
+  if (!url || !AC) return Promise.resolve(null);
+  if (!ctx) ctx = new AC();
+  if (!buffers.has(url)) {
+    buffers.set(
+      url,
+      fetch(url)
+        .then((r) => (r.ok ? r.arrayBuffer() : null))
+        .then((data) => (data ? new Promise((res, rej) => ctx.decodeAudioData(data, res, rej)) : null))
+        .catch(() => null)
+    );
+  }
+  return buffers.get(url);
+}
+
+async function playClip(url) {
+  if (!url || !AC) return false;
+  const buf = await preloadClip(url);
+  if (!buf) return false;
+  if (ctx.state !== "running") {
+    try {
+      await ctx.resume();
+    } catch {}
+  }
+  if (ctx.state !== "running") return false;
   return new Promise((resolve) => {
-    if (!url || typeof Audio === "undefined" || missingClips.has(url)) return resolve(false);
-    const a = new Audio(url);
-    clipPlayer = a;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
     let done = false;
     const finish = (ok) => {
       if (done) return;
       done = true;
-      if (clipPlayer === a) clipPlayer = null;
+      if (current === src) current = null;
       resolve(ok);
     };
-    a.onended = () => finish(true);
-    a.onerror = () => {
-      missingClips.add(url);
-      finish(false);
-    };
-    setTimeout(() => finish(true), 8000);
-    a.play().catch(() => finish(false));
+    src.onended = () => finish(true);
+    current = src;
+    current.finish = finish;
+    setTimeout(() => finish(true), buf.duration * 1000 + 1500);
+    src.start(0);
   });
 }
 
 // Speaks a list of [text, lang, clip] parts in order. The clip plays when it exists;
 // otherwise the phone voice reads the text, skipping foreign parts it has no voice for.
+let speakGen = 0;
 export async function speak(parts) {
   hush();
+  const gen = speakGen;
   for (const [text, lang, clip] of parts) {
-    if (await playClip(clip)) continue;
+    const played = await playClip(clip);
+    if (gen !== speakGen) return;
+    if (played) continue;
     if (lang !== "en" && !hasVoice(lang)) continue;
     await sayOne(String(text).replace(/[()]/g, ""), lang);
+    if (gen !== speakGen) return;
   }
 }
 
 export function hush() {
+  speakGen += 1;
   if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel();
-  if (clipPlayer) {
+  if (current) {
+    const c = current;
+    current = null;
     try {
-      clipPlayer.pause();
+      c.stop();
     } catch {}
-    clipPlayer = null;
+    if (c.finish) c.finish(false);
   }
 }
 

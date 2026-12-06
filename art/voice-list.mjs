@@ -8,6 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TERMS } from "../js/terms.js";
 import { clipName } from "../js/speech.js";
+import { HOWTO, howtoClip } from "../js/howto.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const outDir = path.resolve(here, "..", "audio");
@@ -153,6 +154,9 @@ for (const term of TERMS) {
     });
   }
   rows.push({ file: clipName(term, "en"), lang: "en", speak: `${term.en}.`, handbook: term.en, like: "", note: "English meaning" });
+}
+for (const [id, text] of Object.entries(HOWTO)) {
+  rows.push({ file: howtoClip(id), lang: "en", speak: text, handbook: "", like: "", note: `how to play: ${id}` });
 }
 if (missing.length) {
   console.error("No pronunciation for:", missing.join(", "));

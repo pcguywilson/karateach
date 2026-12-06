@@ -162,6 +162,20 @@ sub PlayMiss(spot as integer)
     PlaySfxAt("boing", 2.0)
 end sub
 
+' Quick miss: the kid wobbles and "Oops!" pops up. The hero cutscene is saved for now and then.
+sub PlayOops()
+    StopAnims()
+    ClearOverlay()
+    SetText("Oops!")
+    a = Anim(1.4)
+    K(a, "kid", "rotation", [0.0, 0.15, 0.3, 0.45, 0.6], [0.0, 0.2, -0.2, 0.1, 0.0])
+    m.top.findNode("ovText").translation = [0, 200]
+    m.top.findNode("ovTextSh").translation = [8, 208]
+    PopText(a, 0.05, "")
+    PlayAnim(a)
+    PlaySfx("bonk")
+end sub
+
 ' ---------- right answers ----------
 
 sub PlayHit(g as string, k as string, ok as integer, lay as string)

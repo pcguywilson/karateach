@@ -19,9 +19,10 @@ const SW = 8;
 
 // Sticker look: glossy shine from the top left, a white sticker edge and a soft shadow.
 let fid = 0;
-const S = (w, h, body, { sticker = true } = {}) => {
+// tight: no padding, for UI shapes (tiles, cards) whose visible size must match their box.
+const S = (w, h, body, { sticker = true, tight = false } = {}) => {
   const id = `st${fid++}`;
-  const pad = Math.round(Math.max(w, h) * 0.06) + 8;
+  const pad = tight ? 0 : Math.round(Math.max(w, h) * 0.06) + 8;
   const filter = sticker
     ? `<defs><filter id="${id}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
         <feGaussianBlur in="SourceAlpha" stdDeviation="${Math.max(4, Math.round(Math.max(w, h) / 60))}" result="blur"/>
@@ -30,11 +31,11 @@ const S = (w, h, body, { sticker = true } = {}) => {
         </feSpecularLighting>
         <feComposite in="spec" in2="SourceAlpha" operator="in" result="specIn"/>
         <feComposite in="SourceGraphic" in2="specIn" operator="arithmetic" k1="0" k2="1" k3="0.55" k4="0" result="lit"/>
-        <feMorphology in="SourceAlpha" operator="dilate" radius="${Math.max(5, Math.round(Math.max(w, h) / 70))}" result="fat"/>
+        <feMorphology in="SourceAlpha" operator="dilate" radius="${tight ? 4 : Math.max(5, Math.round(Math.max(w, h) / 70))}" result="fat"/>
         <feFlood flood-color="#ffffff"/>
         <feComposite in2="fat" operator="in" result="edge"/>
         <feGaussianBlur in="fat" stdDeviation="6" result="sblur"/>
-        <feOffset in="sblur" dx="0" dy="${Math.max(5, Math.round(h / 50))}" result="soff"/>
+        <feOffset in="sblur" dx="0" dy="${tight ? 3 : Math.max(5, Math.round(h / 50))}" result="soff"/>
         <feFlood flood-color="#14213d" flood-opacity="0.38"/>
         <feComposite in2="soff" operator="in" result="shadow"/>
         <feMerge><feMergeNode in="shadow"/><feMergeNode in="edge"/><feMergeNode in="lit"/></feMerge>
@@ -385,13 +386,13 @@ function burst(color) {
 }
 
 function tileShape(w, h, color) {
-  return S(w, h, `<rect x="8" y="14" width="${w - 16}" height="${h - 22}" rx="28" fill="${INK}"/><rect x="8" y="6" width="${w - 16}" height="${h - 22}" rx="28" fill="${color}"/>`);
+  return S(w, h, `<rect x="8" y="14" width="${w - 16}" height="${h - 22}" rx="28" fill="${INK}"/><rect x="8" y="6" width="${w - 16}" height="${h - 22}" rx="28" fill="${color}"/>`, { tight: true });
 }
 function badge(color) {
-  return S(100, 100, `<circle cx="50" cy="50" r="40" fill="${color}"/>`);
+  return S(100, 100, `<circle cx="50" cy="50" r="40" fill="${color}"/>`, { tight: true });
 }
 function card(w, h) {
-  return S(w, h, `<rect x="8" y="16" width="${w - 16}" height="${h - 24}" rx="34" fill="${INK}"/><rect x="8" y="8" width="${w - 16}" height="${h - 24}" rx="34" fill="#fff8e7"/>`);
+  return S(w, h, `<rect x="8" y="16" width="${w - 16}" height="${h - 24}" rx="34" fill="${INK}"/><rect x="8" y="8" width="${w - 16}" height="${h - 24}" rx="34" fill="#fff8e7"/>`, { tight: true });
 }
 
 // ----- backgrounds 1920x1080 -----

@@ -5,7 +5,8 @@ import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor } from "./engine.js";
 import { matchesAnswer, parsePick } from "./voice.js";
 import { Link } from "./link.js";
-import { Ear, canListen, speak, hush, clipName } from "./speech.js";
+import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip } from "./speech.js";
+import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
   { id: "soccer", name: "Soccer Penalty Kicks", layout: "pick4", built: true },
@@ -19,6 +20,7 @@ export const GAMES = [
 ];
 
 const QUESTIONS_PER_GAME = 7;
+const OOPS_MS = 1600;
 const BOSS_HP = 6;
 const TIME_NORMAL = 8000;
 const TIME_BOSS = 5000;
@@ -159,6 +161,7 @@ function tvQuestion() {
       sub: q.sub,
       lay: q.kind === "say" ? "say" : q.choices.length === 4 ? "pick4" : "pick2",
       ch: q.choices,
+      lab: q.lab || "num",
       dur: q.dur,
       heard: S.heard || "",
     },
@@ -196,11 +199,33 @@ function startGame(gameId) {
     hp: BOSS_HP,
     list,
     missedHere: 0,
+    heroShown: false,
   };
   S.ev = null;
+  S.q = null;
   S.screen = "play";
+  intro();
+}
+
+// How to play: shown on the TV, spoken the first time each game comes up in a session.
+function intro() {
+  const sess = S.sess;
+  clearTimers();
+  S.phase = "intro";
+  const text = HOWTO[sess.game] || "";
+  tv({ s: "intro", g: sess.game, t: sess.title, how: text });
   render();
-  nextQuestion();
+  const heard = S.session.howtoHeard || (S.session.howtoHeard = {});
+  const begin = () => {
+    if (S.phase === "intro" && S.sess === sess) nextQuestion();
+  };
+  if (heard[sess.game] || !text) {
+    later(3000, begin);
+    return;
+  }
+  heard[sess.game] = true;
+  later(30000, begin);
+  speak([[text, "en", howtoClip(sess.game)]]).then(() => later(700, begin));
 }
 
 function pickLayout(sess) {
@@ -220,6 +245,8 @@ function nextQuestion() {
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
   q.qid = ++qid;
   q.dur = sess.game === "boss" && q.kind !== "say" ? TIME_BOSS : TIME_NORMAL;
+  q.lab = labelStyle(sess.game);
+  preloadAnswer(q);
   S.q = q;
   S.heard = "";
   S.phase = "ask";
@@ -228,6 +255,32 @@ function nextQuestion() {
   listen();
   render();
   tvQuestion();
+}
+
+// Each multiple-choice question is labelled with numbers or with directions, never both.
+function labelStyle(game) {
+  if (game === "kart") return "num";
+  return Math.random() < 0.5 ? "num" : "dir";
+}
+
+const DIRS = { 4: ["North", "West", "East", "South"], 2: ["Left", "Right"] };
+function choiceLabel(q, i) {
+  const n = q.choices.length;
+  return q.lab === "dir" ? DIRS[n][i] : String(i + 1);
+}
+
+function answerParts(q) {
+  const term = termById(q.termId);
+  if (term.kind === "fact") return [[term.a, "en", clipName(term, "en")]];
+  if (q.speak.lang === "en") return [[term.en, "en", clipName(term, "en")]];
+  return [
+    [term[q.speak.lang], q.speak.lang, clipName(term, q.speak.lang)],
+    [term.en, "en", clipName(term, "en")],
+  ];
+}
+
+function preloadAnswer(q) {
+  for (const [, , clip] of answerParts(q)) preloadClip(clip);
 }
 
 function armTimer() {
@@ -246,6 +299,7 @@ function toFallback() {
   q.qid = ++qid;
   q.dur = TIME_NORMAL;
   q.wasSay = true;
+  q.lab = labelStyle(S.sess.game);
   S.q = q;
   S.heard = "";
   armTimer();
@@ -343,11 +397,14 @@ function judge(right, pick) {
     sess.missedHere += 1;
     if (!S.session.misses.includes(q.termId)) S.session.misses.push(q.termId);
     if (sess.game !== "revenge") S.session.picker.missed(termById(q.termId));
-    tvEvent("miss", { pick, ok: q.correct, sc: Math.floor(Math.random() * 4) });
+    // The hero cutscene is a treat: at most once a game, the rest are a quick "Oops".
+    const big = !sess.heroShown && Math.random() < (sess.missedHere >= 2 ? 0.5 : 0.2);
+    if (big) sess.heroShown = true;
+    tvEvent("miss", { pick, ok: q.correct, big, sc: Math.floor(Math.random() * 4) });
     save();
     render();
     tvQuestion();
-    later(MISS_MS, reveal);
+    later(big ? MISS_MS : OOPS_MS, reveal);
   }
 }
 
@@ -360,12 +417,7 @@ function reveal() {
   const langName = term.kind === "fact" ? "" : { ko: "Korean", ja: "Japanese" }[q.speak.lang];
   tv({ s: "reveal", g: S.sess.game, t: S.sess.title, rv: { w: word, en, lang: langName } });
   render();
-  const parts =
-    term.kind === "fact"
-      ? [[term.a, "en", clipName(term, "en")]]
-      : q.speak.lang === "en"
-        ? [[en, "en", clipName(term, "en")]]
-        : [[word, q.speak.lang, clipName(term, q.speak.lang)], [en, "en", clipName(term, "en")]];
+  const parts = answerParts(q);
   // Spoken answer, then a moment for him to say it back, then move on by itself.
   speak(parts).then(() => {
     if (S.phase !== "reveal" || S.q !== q) return;
@@ -575,23 +627,41 @@ function render() {
   if (S.screen === "play") {
     const sess = S.sess;
     const q = S.q;
-    if (!sess || !q) {
+    if (!sess) {
       m.innerHTML = "";
+      return;
+    }
+    const voice = store.mode === "voice";
+    const top = sess.game === "boss" ? `Boss health ${"❤".repeat(Math.max(0, sess.hp))}` : q ? `Question ${sess.qn} of ${sess.qt}` : "";
+    const quit = `<button class="link quit" data-act="quit">Quit game</button>`;
+    if (S.phase === "intro") {
+      m.innerHTML = `
+        <div class="playtop"><b>${esc(sess.title)}</b></div>
+        ${voice ? `<div class="bigicon">📺</div>` : `<div class="prompt howto">${esc(HOWTO[sess.game] || "")}</div>`}
+        <button class="big go" data-act="startNow">Start now</button>
+        ${quit}`;
+      return;
+    }
+    if (!q) {
+      m.innerHTML = "";
+      return;
+    }
+    // Voice mode: he is watching the TV, so the phone shows only the mic.
+    if (voice) {
+      const icon = S.phase === "ask" ? "🎤" : S.phase === "reveal" ? "🔊" : S.ev && S.ev.k === "miss" ? "😮" : "⭐";
+      m.innerHTML = `
+        <div class="playtop"><b>${esc(sess.title)}</b><span>${top}</span></div>
+        ${S.phase === "ask" ? `<div id="mic" class="huge ${S.listening ? "on" : ""}">${icon}</div><div id="heard"></div>` : `<div class="bigicon">${icon}</div>`}
+        ${quit}`;
+      showHeard();
       return;
     }
     let body = "";
     if (S.phase === "ask") {
-      if (store.mode === "tap" || q.kind !== "say") {
-        if (store.mode === "tap") {
-          body = `<div class="tiles n${q.choices.length}">${q.choices
-            .map((c, i) => `<button class="tile c${i}" data-act="tap" data-i="${i}"><em>${q.choices.length === 2 ? (i ? "Right" : "Left") : i + 1}</em>${esc(c)}</button>`)
-            .join("")}</div>`;
-        } else {
-          body = `<div class="say">Look at the TV and say ${q.choices.length === 2 ? "<b>left</b> or <b>right</b>" : "<b>one, two, three or four</b>"}</div>`;
-        }
-      } else {
-        body = `<div class="say">Look at the TV and <b>say what it means</b></div>`;
-      }
+      const dir = q.lab === "dir" && q.choices.length === 4;
+      body = `<div class="tiles n${q.choices.length}${dir ? " compass" : ""}">${q.choices
+        .map((c, i) => `<button class="tile c${i} t${i}" data-act="tap" data-i="${i}"><em>${choiceLabel(q, i)}</em>${esc(c)}</button>`)
+        .join("")}</div>`;
     } else if (S.phase === "reveal") {
       const t = termById(q.termId);
       const word = t.kind === "fact" ? t.a : q.speak.lang === "en" ? t.en : t[q.speak.lang];
@@ -602,14 +672,11 @@ function render() {
     } else if (S.phase === "cele") {
       body = `<div class="say">Woo hoo!</div>`;
     }
-    const top = sess.game === "boss" ? `Boss health ${"❤".repeat(Math.max(0, sess.hp))}` : `Question ${sess.qn} of ${sess.qt}`;
     m.innerHTML = `
       <div class="playtop"><b>${esc(sess.title)}</b><span>${top}</span></div>
       <div class="prompt">${esc(q.prompt)}<small>${esc(q.sub)}</small></div>
-      ${store.mode === "voice" ? `<div id="mic" class="${S.listening ? "on" : ""}">🎤</div><div id="heard"></div>` : ""}
       ${body}
-      <button class="link quit" data-act="quit">Quit game</button>`;
-    showHeard();
+      ${quit}`;
     return;
   }
 
@@ -721,6 +788,12 @@ function onAct(act, el) {
       return startGame("boss");
     case "finish":
       return finishSession();
+    case "startNow":
+      if (S.phase === "intro") {
+        hush();
+        nextQuestion();
+      }
+      return;
     case "quit":
       stopPlay();
       S.screen = "games";
@@ -767,8 +840,12 @@ export function boot() {
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") keepAwake();
   });
+  // Sound can only start after a touch, so every touch keeps the audio unlocked.
+  document.addEventListener("pointerdown", unlockAudio, true);
+  document.addEventListener("touchend", unlockAudio, true);
   document.addEventListener("click", (e) => {
     keepAwake();
+    unlockAudio();
     const el = e.target.closest("[data-act]");
     if (el && !el.disabled) onAct(el.dataset.act, el);
   });

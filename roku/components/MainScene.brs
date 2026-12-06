@@ -22,6 +22,7 @@ sub init()
     m.menuLayer = m.top.findNode("menuLayer")
     m.playLayer = m.top.findNode("playLayer")
     m.revealLayer = m.top.findNode("revealLayer")
+    m.introLayer = m.top.findNode("introLayer")
     m.sumLayer = m.top.findNode("sumLayer")
     m.overlay = m.top.findNode("overlay")
     m.props = m.top.findNode("props")
@@ -32,7 +33,10 @@ sub init()
 
     StyleLabel("pairTitle", 120, m.sun, true)
     StyleLabel("pairCode", 170, m.ink, true)
-    StyleLabel("pairHelp", 40, m.ink, false)
+    StyleLabel("pairHelp", 38, m.ink, false)
+    StyleLabel("introTitle", 72, m.ink, true)
+    StyleLabel("introText", 48, m.ink, false)
+    StyleLabel("introGo", 68, m.sun, true)
     StyleLabel("pairWait", 44, m.white, false)
     StyleLabel("menuTitle", 84, m.white, true)
     StyleLabel("menuTitleShadow", 84, m.ink, true)
@@ -62,7 +66,7 @@ sub init()
 
     m.roomCode = RoomCode()
     m.top.findNode("pairCode").text = m.roomCode
-    m.top.findNode("pairHelp").text = "On the phone, open pcguywilson.github.io/karateach and type this code"
+    m.top.findNode("pairHelp").text = "On the phone, open" + Chr(10) + "pcguywilson.github.io/karateach" + Chr(10) + "and type this code"
     m.top.findNode("pairWait").text = "Waiting for the phone..."
     ShowOnly("pair")
     m.top.setFocus(true)
@@ -178,7 +182,9 @@ end function
 sub ShowOnly(name as string)
     m.pairLayer.visible = (name = "pair")
     m.menuLayer.visible = (name = "menu")
-    m.playLayer.visible = (name = "play" or name = "reveal")
+    m.playLayer.visible = (name = "play" or name = "reveal" or name = "intro")
+    m.introLayer.visible = (name = "intro")
+    m.top.findNode("card").visible = (name <> "intro")
     m.revealLayer.visible = (name = "reveal")
     m.sumLayer.visible = (name = "sum")
 end sub
@@ -243,7 +249,28 @@ sub Render(x as object)
         end if
     else if s = "sum"
         RenderSummary(x)
+    else if s = "intro"
+        RenderIntro(x)
     end if
+end sub
+
+' How to play, over the game's own scene.
+sub RenderIntro(x as object)
+    ShowOnly("intro")
+    StopAnims()
+    ClearOverlay()
+    SetupGame(Txt(x.g))
+    m.curQ = -1
+    for each t in m.tiles
+        t.group.visible = false
+    end for
+    m.top.findNode("card").visible = false
+    m.top.findNode("prompt").text = ""
+    m.top.findNode("sub").text = ""
+    m.top.findNode("sayBox").visible = false
+    m.top.findNode("hudTitle").text = Txt(x.t)
+    m.top.findNode("introTitle").text = Txt(x.t)
+    m.top.findNode("introText").text = Txt(x.how)
 end sub
 
 ' ---------- menu ----------
@@ -475,13 +502,17 @@ sub SetT(id as string, x as float, y as float, r as float)
     n.rotation = r
 end sub
 
-function TileRects(g as string, lay as string) as object
+function TileRects(g as string, lay as string, lab as string) as object
     if lay = "pick4"
         if g = "soccer"
             return [[700, 286, 520, 146], [70, 456, 470, 170], [1380, 456, 470, 170], [700, 728, 520, 146]]
         end if
         if g = "kart"
             return [[30, 330, 450, 170], [500, 330, 450, 170], [970, 330, 450, 170], [1440, 330, 450, 170]]
+        end if
+        if lab = "dir"
+            ' North, West, East, South as a diamond
+            return [[270, 500, 440, 160], [40, 680, 440, 160], [500, 680, 440, 160], [270, 860, 440, 160]]
         end if
         return [[40, 600, 440, 170], [500, 600, 440, 170], [40, 800, 440, 170], [500, 800, 440, 170]]
     else if lay = "pick2"
@@ -500,10 +531,10 @@ sub BuildTiles()
         g.id = "tile" + i.ToStr()
         m.tilesGroup.appendChild(g)
         bgp = NewPoster(g, "tileBg" + i.ToStr(), "pkg:/images/tile_" + i.ToStr() + ".png", 0, 0, 400, 160)
-        badge = NewPoster(g, "", "pkg:/images/badge.png", 6, 6, 64, 64)
-        num = NewLabel(g, "", 6, 6, 64, 64, 36, m.ink, true)
-        cap = NewLabel(g, "", 0, 4, 390, 40, 26, m.ink, true)
-        cap.horizAlign = "right"
+        badge = NewPoster(g, "", "pkg:/images/badge.png", 10, 10, 64, 64)
+        num = NewLabel(g, "", 10, 10, 64, 64, 36, m.ink, true)
+        cap = NewLabel(g, "", 0, 10, 390, 40, 30, m.ink, true)
+        cap.horizAlign = "center"
         txt = NewLabel(g, "", 20, 20, 360, 120, 48, m.ink, true)
         txt.wrap = true
         txt.maxLines = 2
@@ -511,8 +542,10 @@ sub BuildTiles()
     end for
 end sub
 
-sub LayoutTiles(g as string, lay as string, choices as object)
-    rects = TileRects(g, lay)
+' Each tile shows either a number badge or a direction word, never both.
+sub LayoutTiles(g as string, lay as string, choices as object, lab as string)
+    if g = "kart" then lab = "num"
+    rects = TileRects(g, lay, lab)
     n = rects.Count()
     compass = ["NORTH", "WEST", "EAST", "SOUTH"]
     for i = 0 to 3
@@ -526,43 +559,43 @@ sub LayoutTiles(g as string, lay as string, choices as object)
             t.bg.width = r[2]
             t.bg.height = r[3]
             t.bg.uri = "pkg:/images/tile_" + i.ToStr() + ".png"
-            t.cap.width = r[2] - 24
             label = Txt(choices[i])
-            hasCap = (lay = "pick2" or g = "soccer")
-            top = 8
-            if hasCap then top = 34
-            avail = r[2] - 96
+            isDir = (lab = "dir")
+            t.badge.visible = not isDir
+            t.num.visible = not isDir
+            t.cap.visible = isDir
+            t.cap.width = r[2]
+            if isDir
+                top = 46
+                left = 20
+            else
+                top = 10
+                left = 84
+            end if
+            avail = r[2] - left - 20
+            boxH = r[3] - top - 22
             lines = 1
-            if r[3] - top - 14 >= 100 then lines = 2
+            if boxH >= 100 then lines = 2
             size = 30
             for each tryS in [50, 44, 38, 34, 30]
                 perLine = Int(avail / (tryS * 0.56))
-                if Len(label) <= perLine * lines
+                if Len(label) <= perLine * lines and tryS * 1.25 * lines <= boxH + 10
                     size = tryS
                     exit for
                 end if
             end for
-            t.txt.translation = [80, top]
+            t.txt.translation = [left, top]
             t.txt.width = avail
-            t.txt.height = r[3] - top - 14
+            t.txt.height = boxH
             t.txt.maxLines = lines
             t.txt.font = GetFont(size, true)
             t.txt.text = label
             if lay = "pick2"
-                if i = 0
-                    t.num.text = "L"
-                    t.cap.text = "LEFT"
-                else
-                    t.num.text = "R"
-                    t.cap.text = "RIGHT"
-                end if
+                t.num.text = (i + 1).ToStr()
+                if i = 0 then t.cap.text = "LEFT" else t.cap.text = "RIGHT"
             else
                 t.num.text = (i + 1).ToStr()
-                if g = "soccer"
-                    t.cap.text = compass[i]
-                else
-                    t.cap.text = ""
-                end if
+                t.cap.text = compass[i]
             end if
         else
             t.group.visible = false
@@ -602,7 +635,7 @@ sub RenderQuestion(x as object)
         end for
         m.top.findNode("prompt").text = Txt(q.p)
         m.top.findNode("sub").text = Txt(q.sub)
-        LayoutTiles(g, lay, q.ch)
+        LayoutTiles(g, lay, q.ch, Txt(q.lab))
         m.tileLay = lay
         say = m.top.findNode("sayBox")
         say.visible = (lay = "say")
@@ -628,8 +661,10 @@ sub RenderQuestion(x as object)
         pick = Num(ev.pick, -1)
         ok = Num(ev.ok, -1)
         if lay <> "say" then MarkTiles(pick, ok)
-        if k = "miss"
+        if k = "miss" and IsTrue(ev.big)
             PlayMiss(Num(ev.sc, 0))
+        else if k = "miss"
+            PlayOops()
         else
             PlayHit(g, k, ok, lay)
         end if

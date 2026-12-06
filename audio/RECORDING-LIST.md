@@ -1,6 +1,6 @@
 # Karateach voice clips
 
-180 clips: 45 Korean, 61 Japanese, 74 English.
+189 clips: 45 Korean, 61 Japanese, 83 English.
 
 Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.
 
@@ -202,4 +202,13 @@ Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English
 | en/blue-q-kobudo.mp3 | The art of weapons. | The art of weapons |  | answer to: What is Kobudo? |
 | en/blue-q-kungfu-country.mp3 | China. | China |  | answer to: Where does Kung Fu come from? |
 | en/blue-q-iaido.mp3 | The way of the sword. | The way of the sword |  | answer to: What is Iaido? |
+| en/howto-soccer.mp3 | Soccer penalty kicks! A word pops up on the TV. Find the tile with the right answer, then say or tap its number or direction to shoot. Get it right to score a goal! |  |  | how to play: soccer |
+| en/howto-boards.mp3 | Board breaking! Two answers show up. Say or tap the right one to break the board with a big kihap! |  |  | how to play: boards |
+| en/howto-baseball.mp3 | Baseball batting! Tell what the word means to hit a home run. In voice mode, say it out loud. In tap mode, pick from two answers. |  |  | how to play: baseball |
+| en/howto-basketball.mp3 | Basketball free throws! Four answers show up. Say or tap the number or direction of the right one to shoot a basket. |  |  | how to play: basketball |
+| en/howto-kart.mp3 | Go-kart race! Four answers show up. Say or tap the number of the right one to get a speed boost and pass the penguin. |  |  | how to play: kart |
+| en/howto-sumo.mp3 | Sumo push! Two answers show up. Pick the right one to push your opponent out of the ring. |  |  | how to play: sumo |
+| en/howto-dodgeball.mp3 | Dodgeball! Two answers show up. Pick the right one fast to dodge the ball! |  |  | how to play: dodgeball |
+| en/howto-revenge.mp3 | Revenge round! These are the words you missed. Get them right this time! |  |  | how to play: revenge |
+| en/howto-boss.mp3 | Boss battle! Sensei Grumbles is here. Every right answer knocks off some of his health. Be quick, the timer is shorter! |  |  | how to play: boss |
 
