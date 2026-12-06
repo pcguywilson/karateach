@@ -293,7 +293,18 @@ export function makeMatchBoard(terms, rng = Math.random) {
     items.push({ term, lang: pickOne(langsOf(term), rng) });
     if (items.length === 4) break;
   }
-  return { items, english: shuffle(items.map((x) => x.term.en), rng), matched: [], queue: shuffle(items.slice(), rng) };
+  return { items, english: shuffle(items.map((x) => x.term.en), rng), matched: [], decoys: {}, queue: shuffle(items.slice(), rng), rng };
+}
+
+// A matched word's spot gets a new wrong answer, so the last word on the board is
+// never a free win: there are always real choices left.
+function decoyFor(board, en) {
+  if (board.decoys[en]) return board.decoys[en];
+  const item = board.items.find((x) => x.term.en === en);
+  const taken = new Set([...board.english, ...Object.values(board.decoys)]);
+  const pick = distractTerms(item.term, "en", 12, board.rng || Math.random).find((w) => !taken.has(w));
+  board.decoys[en] = pick || MATCHED;
+  return board.decoys[en];
 }
 
 export const MATCHED = "Matched!";
@@ -304,7 +315,7 @@ export function nextMatchQuestion(board) {
   if (!item) return null;
   const { term, lang } = item;
   const foreign = term[lang];
-  const choices = board.english.map((en) => (board.matched.includes(en) ? MATCHED : en));
+  const choices = board.english.map((en) => (board.matched.includes(en) ? decoyFor(board, en) : en));
   return {
     termId: term.id,
     kind: "pick",

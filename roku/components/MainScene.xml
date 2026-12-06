@@ -70,7 +70,7 @@
             <Poster uri="pkg:/images/card_big.png" translation="[210,240]" width="1500" height="560" loadDisplayMode="scaleToFill" />
             <Label id="rvWord" translation="[260,270]" width="1400" height="300" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
             <Label id="rvEn" translation="[260,580]" width="1400" height="150" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
-            <Label id="rvSay" translation="[0,860]" width="1920" height="100" horizAlign="center" text="Now YOU say it!" />
+            <Label id="rvSay" translation="[0,860]" width="1920" height="100" horizAlign="center" text="Listen!" />
         </Group>
 
         <!-- Summary -->

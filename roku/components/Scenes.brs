@@ -96,6 +96,20 @@ sub BuildOverlay()
         r.scaleRotateCenter = [13, 8]
         o.appendChild(r)
     end for
+    ' Props for the quick-miss gags and the extra sparkle on right answers.
+    NewPoster(o, "gPie", "pkg:/images/pie.png", 0, 0, 220, 140)
+    NewPoster(o, "gBanana", "pkg:/images/banana.png", 0, 0, 220, 150)
+    NewPoster(o, "gMelon", "pkg:/images/melon.png", 0, 0, 240, 200)
+    NewPoster(o, "gFish", "pkg:/images/fish.png", 0, 0, 320, 160)
+    for i = 0 to 2
+        st = NewPoster(o, "gStar" + i.ToStr(), "pkg:/images/star.png", 0, 0, 90, 90)
+        st.scaleRotateCenter = [45, 45]
+    end for
+    for i = 0 to 5
+        NewPoster(o, "gCoin" + i.ToStr(), "pkg:/images/coin.png", 0, 0, 90, 90)
+    end for
+    m.top.findNode("gMelon").scaleRotateCenter = [120, 100]
+    m.top.findNode("gFish").scaleRotateCenter = [300, 80]
     m.kickKid = NewPoster(o, "kickKid", "pkg:/images/kid_green.png", -400, 500, 300, 420)
     NewPoster(o, "ovBurst", "pkg:/images/burst_y.png", 700, 240, 520, 360)
     sh = NewLabel(o, "ovTextSh", 8, 418, 1920, 200, 150, "0x14213DFF", true)
@@ -178,18 +192,139 @@ sub PlayMiss(spot as integer)
     PlaySfxAt("boing", 2.0)
 end sub
 
-' Quick miss: the kid wobbles and "Oops!" pops up. The hero cutscene is saved for now and then.
+' Quick miss: one of several silly gags, never the same one twice in a row.
+' The hero cutscene is saved for now and then.
 sub PlayOops()
     StopAnims()
     ClearOverlay()
-    SetText("Oops!")
-    a = Anim(1.4)
-    K(a, "kid", "rotation", [0.0, 0.15, 0.3, 0.45, 0.6], [0.0, 0.2, -0.2, 0.1, 0.0])
+    if m.lastOops = invalid then m.lastOops = -1
+    gag = Rnd(6) - 1
+    if gag = m.lastOops then gag = (gag + 1 + Rnd(5) - 1) mod 6
+    m.lastOops = gag
+    ' Where the kid is: a 300 x 420 poster. Some games hide him; use the middle then.
+    kx = 810.0
+    ky = 560.0
+    hasKid = m.kid.visible
+    if hasKid
+        kx = m.kid.translation[0]
+        ky = m.kid.translation[1]
+    end if
+    a = Anim(1.6)
+    if gag = 0
+        SetText(Cheer(["Oops!", "Whoops!", "Uh-oh!", "Not quite!"]))
+        if hasKid then K(a, "kid", "rotation", [0.0, 0.15, 0.3, 0.45, 0.6], [0.0, 0.2, -0.2, 0.1, 0.0])
+        PlaySfx("bonk")
+    else if gag = 1
+        ' A pie flies in from the side, splat, and slides down.
+        SetText(Cheer(["SPLAT!", "PIE FACE!", "SPLOOSH!"]))
+        K(a, "gPie", "opacity", [0.0], [1.0])
+        K(a, "gPie", "translation", [0.0, 0.35, 0.5, 1.6], [[2000.0, ky - 40.0], [kx + 40.0, ky + 40.0], [kx + 40.0, ky + 40.0], [kx + 40.0, ky + 120.0]])
+        if hasKid then K(a, "kid", "rotation", [0.35, 0.45, 0.6, 0.75], [0.0, -0.15, 0.1, 0.0])
+        PlaySfxAt("whoosh", 0.0)
+        PlaySfxAt("bonk", 0.35)
+    else if gag = 2
+        ' Banana peel: he slips, tips back and wobbles up again.
+        SetText(Cheer(["WHOOPS!", "SLIPPY!", "WHOA!"]))
+        K(a, "gBanana", "opacity", [0.0], [1.0])
+        K(a, "gBanana", "translation", [0.0, 0.2, 0.45, 0.8], [[kx + 40.0, ky + 330.0], [kx + 40.0, ky + 330.0], [kx + 220.0, ky + 300.0], [kx + 420.0, ky + 340.0]])
+        if hasKid
+            K(a, "kid", "rotation", [0.2, 0.45, 0.9, 1.2, 1.35], [0.0, 1.1, 1.1, -0.15, 0.0])
+            K(a, "kid", "translation", [0.2, 0.45, 0.9, 1.2], [[kx, ky], [kx - 40.0, ky + 60.0], [kx - 40.0, ky + 60.0], [kx, ky]])
+        end if
+        PlaySfxAt("whoosh", 0.2)
+        PlaySfxAt("boing", 0.45)
+    else if gag = 3
+        ' A watermelon drops on his head and bounces away, stars circle.
+        SetText(Cheer(["BONK!", "OOF!", "MELON HEAD!"]))
+        K(a, "gMelon", "opacity", [0.0], [1.0])
+        K(a, "gMelon", "translation", [0.0, 0.35, 0.6, 1.1], [[kx + 30.0, -260.0], [kx + 30.0, ky - 150.0], [kx + 260.0, ky - 330.0], [kx + 620.0, 1200.0]])
+        K(a, "gMelon", "rotation", [0.35, 1.1], [0.0, -4.0])
+        if hasKid then K(a, "kid", "scale", [0.35, 0.45, 0.6], [[1.0, 1.0], [1.08, 0.88], [1.0, 1.0]])
+        DizzyStars(a, kx, ky, 0.4)
+        PlaySfxAt("bonk", 0.35)
+    else if gag = 4
+        ' Dizzy: stars spin round his head while he wobbles.
+        SetText(Cheer(["DIZZY!", "WOOZY!", "SO CLOSE!"]))
+        if hasKid then K(a, "kid", "rotation", [0.0, 0.3, 0.6, 0.9, 1.2, 1.5], [0.0, 0.15, -0.15, 0.12, -0.1, 0.0])
+        DizzyStars(a, kx, ky, 0.0)
+        PlaySfx("boing")
+    else
+        ' A flying fish slaps past (a soft, silly one).
+        SetText(Cheer(["FISHY!", "SPLISH!", "WHAT THE?!"]))
+        K(a, "gFish", "opacity", [0.0], [1.0])
+        K(a, "gFish", "translation", [0.0, 0.45, 0.9], [[-400.0, ky + 40.0], [kx - 20.0, ky + 60.0], [-400.0, ky - 200.0]])
+        K(a, "gFish", "rotation", [0.0, 0.45, 0.9], [0.4, -0.3, 0.6])
+        if hasKid then K(a, "kid", "rotation", [0.45, 0.55, 0.75, 0.9], [0.0, 0.25, -0.1, 0.0])
+        PlaySfxAt("whoosh", 0.0)
+        PlaySfxAt("snap", 0.45)
+    end if
     m.top.findNode("ovText").translation = [0, 200]
     m.top.findNode("ovTextSh").translation = [8, 208]
-    PopText(a, 0.05, "")
+    PopText(a, 0.1, "")
     PlayAnim(a)
-    PlaySfx("bonk")
+end sub
+
+' Three stars circling the head at (kx + 150, ky + 40), starting at t0.
+sub DizzyStars(a as object, kx as float, ky as float, t0 as float)
+    cx = kx + 105.0
+    cy = ky - 20.0
+    for i = 0 to 2
+        id = "gStar" + i.ToStr()
+        ts = []
+        vs = []
+        for j = 0 to 8
+            ang = (j / 8.0) * 6.2832 + i * 2.0944
+            ts.push(t0 + j * 0.14)
+            vs.push([cx + 120.0 * Cos(ang), cy + 36.0 * Sin(ang)])
+        end for
+        K(a, id, "opacity", [t0, t0 + 0.01, t0 + 1.1], [0.0, 1.0, 1.0])
+        K(a, id, "translation", ts, vs)
+        K(a, id, "rotation", [t0, t0 + 1.12], [0.0, 6.0])
+        K(a, id, "scale", [t0], [[0.6, 0.6]])
+    end for
+end sub
+
+' A little extra on most right answers, so the wins don't all look the same.
+sub HitExtra()
+    if m.lastExtra = invalid then m.lastExtra = -1
+    kind = Rnd(4) - 1
+    if kind = m.lastExtra then kind = (kind + 1) mod 4
+    m.lastExtra = kind
+    if kind = 0 then return
+    a = Anim(2.0)
+    if kind = 1
+        ' Coins pop up from the bottom and fall away.
+        for i = 0 to 5
+            id = "gCoin" + i.ToStr()
+            x = 300.0 + i * 240.0 + Rnd(80)
+            t0 = 0.3 + i * 0.07
+            K(a, id, "opacity", [t0, t0 + 0.01], [0.0, 1.0])
+            K(a, id, "translation", [t0, t0 + 0.45, t0 + 1.2], [[x, 1100.0], [x + 30.0, 640.0 + Rnd(120)], [x + 60.0, 1120.0]])
+        end for
+        PlaySfxAt("ding", 0.35)
+    else if kind = 2
+        ' Stars twinkle in the top corners.
+        spots = [[160.0, 150.0], [1660.0, 170.0], [1500.0, 60.0]]
+        for i = 0 to 2
+            id = "gStar" + i.ToStr()
+            t0 = 0.25 + i * 0.2
+            K(a, id, "translation", [t0], [spots[i]])
+            K(a, id, "opacity", [t0, t0 + 0.01, t0 + 1.0, t0 + 1.2], [0.0, 1.0, 1.0, 0.0])
+            K(a, id, "scale", [t0, t0 + 0.2, t0 + 0.4, t0 + 0.6], [[0.2, 0.2], [1.4, 1.4], [1.0, 1.0], [1.3, 1.3]])
+            K(a, id, "rotation", [t0, t0 + 1.2], [0.0, 3.0])
+        end for
+    else
+        ' A shower of confetti from the top.
+        for i = 0 to 29
+            id = "cf" + i.ToStr()
+            x = 40.0 + Rnd(1840)
+            t0 = 0.2 + Rnd(40) / 100.0
+            K(a, id, "opacity", [t0, t0 + 0.01], [0.0, 1.0])
+            K(a, id, "translation", [t0, 2.0], [[x, -40.0], [x + Rnd(160) - 80, 1120.0]])
+            K(a, id, "rotation", [t0, 2.0], [0.0, 4.0 + Rnd(8)])
+        end for
+    end if
+    PlayAnim(a)
 end sub
 
 ' ---------- right answers ----------
@@ -218,12 +353,13 @@ sub PlayHit(g as string, kind as string, ok as integer, lay as string)
     else if g = "ninja"
         StarThrow()
     else
-        SetText(Cheer(["YES!","NICE!","GOT IT!","WAY TO GO!","AWESOME!"]))
+        SetText(Cheer(["YES!","NICE!","GOT IT!","WAY TO GO!","AWESOME!","NAILED IT!","SUPER!","BOOM!"]))
         a = Anim(1.6)
         PopText(a, 0.1, "burst_y")
         PlayAnim(a)
         PlaySfxAt("ding", 0.0)
     end if
+    if kind <> "bosshit" and kind <> "bossfall" then HitExtra()
 end sub
 
 sub SoccerGoal(ok as integer)
@@ -235,7 +371,7 @@ sub SoccerGoal(ok as integer)
     dives = [[[1090.0, 500.0], -0.6], [[1090.0, 480.0], -0.7], [[590.0, 480.0], 0.7], [[590.0, 500.0], 0.6]]
     hit = hits[ok]
     apexX = (900.0 + hit[0]) / 2
-    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","IN THE NET!","GOOOAL!"]))
+    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","IN THE NET!","GOOOAL!","TOP CORNER!","BACK OF THE NET!","UNSTOPPABLE!"]))
     a = Anim(2.4)
     K(a, "kid", "translation", [0.0, 0.2, 0.5], [[330.0, 620.0], [420.0, 600.0], [380.0, 620.0]])
     K(a, "kid", "rotation", [0.0, 0.15, 0.4], [0.0, 0.2, 0.0])
@@ -266,7 +402,7 @@ sub BoardBreak(side as integer)
         kx = bx - 260
         lean = 0.35
     end if
-    SetText(Cheer(["KIHAP!","SMASH!","CRACK!","POWER!","HI-YAH!"]))
+    SetText(Cheer(["KIHAP!","SMASH!","CRACK!","POWER!","HI-YAH!","CHOP!","BOARD BREAKER!","KA-RACK!"]))
     a = Anim(1.8)
     K(a, "kid", "translation", [0.0, 0.3, 0.45, 1.2], [[810.0, 560.0], [kx, 380.0], [kx, 420.0], [810.0, 560.0]])
     K(a, "kid", "rotation", [0.0, 0.3, 0.6], [0.0, lean, 0.0])
@@ -284,7 +420,7 @@ sub BoardBreak(side as integer)
 end sub
 
 sub HomeRun()
-    SetText(Cheer(["HOME RUN!","OUT OF HERE!","BIG HIT!","GONE!","GRAND SLAM!"]))
+    SetText(Cheer(["HOME RUN!","OUT OF HERE!","BIG HIT!","GONE!","GRAND SLAM!","CRUSHED IT!","BYE BYE BALL!","DINGER!"]))
     a = Anim(2.2)
     K(a, "bb", "opacity", [0.0, 0.01], [0.0, 1.0])
     K(a, "bb", "translation", [0.0, 0.5, 1.4], [[1390.0, 560.0], [860.0, 690.0], [120.0, -160.0]])
@@ -299,7 +435,7 @@ sub HomeRun()
 end sub
 
 sub Swish()
-    SetText(Cheer(["SWISH!","ALL NET!","SLAM DUNK!","BUCKETS!","SPLASH!"]))
+    SetText(Cheer(["SWISH!","ALL NET!","SLAM DUNK!","BUCKETS!","SPLASH!","NOTHING BUT NET!","BANG!","KABOOM!"]))
     a = Anim(2.0)
     K(a, "kid", "translation", [0.0, 0.2, 0.45], [[1060.0, 600.0], [1060.0, 540.0], [1060.0, 600.0]])
     K(a, "bball", "translation", [0.2, 0.6, 0.9, 1.1], [[1180.0, 700.0], [1360.0, 260.0], [1505.0, 470.0], [1505.0, 640.0]])
@@ -316,7 +452,7 @@ end sub
 
 ' Ninja Stars: the kid throws a spinning star into the target.
 sub StarThrow()
-    SetText(Cheer(["THWACK!","BULLSEYE!","DEAD CENTER!","NINJA!","ZING!"]))
+    SetText(Cheer(["THWACK!","BULLSEYE!","DEAD CENTER!","NINJA!","ZING!","SHING!","STEALTHY!","PERFECT AIM!"]))
     m.stuck = m.stuck + 1
     ty = 430 + ((m.stuck * 47) mod 200)
     tx = 1560 + ((m.stuck * 31) mod 80)
@@ -335,7 +471,7 @@ sub StarThrow()
 end sub
 
 sub Boost()
-    SetText(Cheer(["BOOST!","ZOOM!","TURBO!","PASS!","VROOM!"]))
+    SetText(Cheer(["BOOST!","ZOOM!","TURBO!","PASS!","VROOM!","NITRO!","SEE YA!","SPEED DEMON!"]))
     a = Anim(2.0)
     K(a, "kart", "translation", [0.0, 0.25, 1.0, 1.6, 2.0], [[200.0, 790.0], [150.0, 790.0], [1300.0, 770.0], [1500.0, 790.0], [1500.0, 790.0]])
     K(a, "kart", "rotation", [0.25, 0.4, 1.0], [0.0, 0.08, 0.0])
@@ -348,7 +484,7 @@ sub Boost()
 end sub
 
 sub SumoPush()
-    SetText(Cheer(["PUSH!","OUT!","HEAVE!","SUMO POWER!","SHOVE!"]))
+    SetText(Cheer(["PUSH!","OUT!","HEAVE!","SUMO POWER!","SHOVE!","OUT OF THE RING!","MIGHTY!","STOMP!"]))
     fx = 1000.0 + (m.pushes - 1) * 70
     tx = 1000.0 + m.pushes * 70
     a = Anim(1.8)
@@ -362,7 +498,7 @@ sub SumoPush()
 end sub
 
 sub Dodge()
-    SetText(Cheer(["DODGE!","MISSED ME!","TOO QUICK!","WHOOSH!","DUCK!"]))
+    SetText(Cheer(["DODGE!","MISSED ME!","TOO QUICK!","WHOOSH!","DUCK!","NOPE!","TOO SLOW!","SO FAST!"]))
     a = Anim(2.0)
     K(a, "dball", "translation", [0.0, 0.5, 0.8, 1.3], [[1380.0, 460.0], [380.0, 560.0], [300.0, 640.0], [1420.0, 400.0]])
     K(a, "kid", "translation", [0.2, 0.45, 0.75], [[300.0, 340.0], [300.0, 120.0], [300.0, 340.0]])

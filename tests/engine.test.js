@@ -109,7 +109,7 @@ test("stars and stripe progress", () => {
   assert.deepEqual(testProgress("bluestripe", mastery), { done: 13, total: 13 });
 });
 
-test("match board: four different words, each matched once, matched tiles marked", async () => {
+test("match board: four different words, each matched once, matched spots get new wrong answers", async () => {
   const { makeMatchBoard, nextMatchQuestion, MATCHED } = await import("../js/engine.js");
   const rng = seeded(7);
   const board = makeMatchBoard(TERMS, rng);
@@ -120,7 +120,9 @@ test("match board: four different words, each matched once, matched tiles marked
     const q = nextMatchQuestion(board);
     assert.ok(q);
     assert.equal(q.choices[q.correct], q.answer);
-    assert.equal(q.choices.filter((c) => c === MATCHED).length, i);
+    assert.equal(q.choices.filter((c) => c === MATCHED).length, 0);
+    assert.equal(new Set(q.choices).size, 4);
+    assert.equal(q.choices.indexOf(q.answer), q.correct);
     seenIds.add(q.termId);
     board.matched.push(q.answer);
   }

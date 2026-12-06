@@ -26,9 +26,9 @@ const OOPS_MS = 1600;
 const BOSS_HP = 6;
 // Speed, set in grown-up settings: answer time, and how long each screen stays up.
 const SPEEDS = {
-  relaxed: { label: "Relaxed", answer: 15000, boss: 9000, linger: 1800, reveal: 4500 },
-  normal: { label: "Normal", answer: 8000, boss: 5000, linger: 600, reveal: 2600 },
-  quick: { label: "Quick", answer: 6000, boss: 4000, linger: 0, reveal: 1800 },
+  relaxed: { label: "Relaxed", answer: 15000, boss: 9000, linger: 1800, reveal: 2500 },
+  normal: { label: "Normal", answer: 8000, boss: 5000, linger: 600, reveal: 1200 },
+  quick: { label: "Quick", answer: 6000, boss: 4000, linger: 0, reveal: 600 },
 };
 function speed() {
   return SPEEDS[store.speed] || SPEEDS.relaxed;
@@ -467,20 +467,17 @@ function answerParts(q) {
   const term = termById(q.termId);
   if (term.kind === "fact") return [[term.a, "en", clipName(term, "en")]];
   if (q.speak.lang === "en") return [[term.en, "en", clipName(term, "en")]];
-  // The word, its meaning, the word slowly, then syllable by syllable, and once more at normal speed.
+  // Three times through: the word at normal speed (then its meaning), slowly, then
+  // syllable by syllable.
   const lang = q.speak.lang;
-  const word = [term[lang], lang, clipName(term, lang)];
   return [
-    word,
+    [term[lang], lang, clipName(term, lang)],
     [PAUSE, 500],
     [term.en, "en", clipName(term, "en")],
-    [PAUSE, 1000],
-    [term[lang], lang, clipName(term, lang, true)],
     [PAUSE, 700],
-    // One syllable at a time, so he can hear each part.
+    [term[lang], lang, clipName(term, lang, true)],
+    [PAUSE, 500],
     [term[lang], lang, clipName(term, lang, "syl")],
-    [PAUSE, 1000],
-    word,
   ];
 }
 
@@ -680,7 +677,7 @@ function reveal() {
   tv({ s: "reveal", g: S.sess.game, t: S.sess.title, rv: { w: word, en, lang: langName } });
   render();
   const parts = answerParts(q);
-  // Spoken answer, then a moment for him to say it back, then move on by itself.
+  // Spoken answer, a short breath, then move on by itself.
   speak(parts).then(() => {
     if (S.phase !== "reveal" || S.q !== q) return;
     later(speed().reveal, () => {
@@ -955,7 +952,7 @@ function render() {
       const t = termById(q.termId);
       const word = t.kind === "fact" ? t.a : q.speak.lang === "en" ? t.en : t[q.speak.lang];
       const en = t.kind === "fact" ? "" : ` = ${t.en}`;
-      body = `<div class="answer">${esc(word)}${esc(en)}</div><div class="say">Now you say it!</div>`;
+      body = `<div class="answer">${esc(word)}${esc(en)}</div><div class="say">Listen!</div>`;
     } else if (S.phase === "result") {
       body = `<div class="say">${S.ev && S.ev.k === "miss" ? "Oops!" : "Yes!"}</div>`;
     } else if (S.phase === "cele") {
