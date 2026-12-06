@@ -1,8 +1,244 @@
 {
+ "baseball": {
+  "right": [
+   {
+    "file": "videos/react/baseball-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/baseball-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/baseball-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/baseball-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/baseball-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/baseball-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "basketball": {
+  "right": [
+   {
+    "file": "videos/react/basketball-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/basketball-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/basketball-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/basketball-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/basketball-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/basketball-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "boards": {
+  "right": [
+   {
+    "file": "videos/react/boards-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/boards-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/boards-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/boards-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/boards-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/boards-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "dodgeball": {
+  "right": [
+   {
+    "file": "videos/react/dodgeball-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/dodgeball-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/dodgeball-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/dodgeball-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/dodgeball-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/dodgeball-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "kart": {
+  "right": [
+   {
+    "file": "videos/react/kart-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/kart-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/kart-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/kart-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/kart-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/kart-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "ninja": {
+  "right": [
+   {
+    "file": "videos/react/ninja-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/ninja-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/ninja-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/ninja-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/ninja-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/ninja-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
  "soccer": {
   "right": [
    {
     "file": "videos/react/soccer-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/soccer-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/soccer-right-3.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/soccer-right-4.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/soccer-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/soccer-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/soccer-wrong-3.mp4",
+    "secs": 5
+   }
+  ]
+ },
+ "sumo": {
+  "right": [
+   {
+    "file": "videos/react/sumo-right-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/sumo-right-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/sumo-right-3.mp4",
+    "secs": 5
+   }
+  ],
+  "wrong": [
+   {
+    "file": "videos/react/sumo-wrong-1.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/sumo-wrong-2.mp4",
+    "secs": 5
+   },
+   {
+    "file": "videos/react/sumo-wrong-3.mp4",
     "secs": 5
    }
   ]
