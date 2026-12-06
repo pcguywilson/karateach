@@ -6,7 +6,7 @@ import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, po
 import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
 import { Ear, canListen, speak, hush as hushPhone, clipName, unlockAudio, preloadClip, PAUSE, soundCheck, setSpeakSink, clipMs } from "./speech.js";
-import { OPENING, FINALE, PIECES, midFor, wonFor, storyClip } from "./story.js";
+import { OPENING, FINALE, PIECES, midFor, wonFor, storyClip, nextVideo } from "./story.js";
 import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
@@ -281,6 +281,21 @@ function playStory(scene, then) {
   });
 }
 
+function playVideo(v, then) {
+  clearTimers();
+  ear.stop();
+  hush();
+  S.listening = false;
+  const sess = S.sess;
+  const scene = { id: v.id, text: v.title, cap: v.title, video: true };
+  S.phase = "story";
+  S.story = { scene, then, sess };
+  tv({ s: "video", g: sess ? sess.game : "", vid: { id: ++storyId, url: new URL(v.file, PAGE_BASE).href, title: v.title, credit: v.credit } });
+  render();
+  // Allow a few seconds for the TV to start the stream.
+  later(v.secs * 1000 + 3500, finishStory);
+}
+
 function finishStory() {
   const st = S.story;
   if (!st) return;
@@ -326,6 +341,20 @@ function nextQuestion() {
     sess.midDone = true;
     const p = player();
     const turns = (p.story || (p.story = {})).turns || (p.story.turns = {});
+    // Breaks take turns: a story scene, then a real martial arts video.
+    const story = p.story;
+    story.breaks = (story.breaks || 0) + 1;
+    if (story.breaks % 2 === 0) {
+      const seen = story.videos || (story.videos = []);
+      let v = nextVideo(seen);
+      if (seen.includes(v.id)) {
+        seen.length = 0; // all seen: start the list over
+        v = nextVideo(seen);
+      }
+      seen.push(v.id);
+      save();
+      return playVideo(v, nextQuestion);
+    }
     const scene = midFor(sess.game, turns[sess.game] || 0);
     turns[sess.game] = (turns[sess.game] || 0) + 1;
     save();
@@ -395,7 +424,7 @@ function answerParts(q) {
   const term = termById(q.termId);
   if (term.kind === "fact") return [[term.a, "en", clipName(term, "en")]];
   if (q.speak.lang === "en") return [[term.en, "en", clipName(term, "en")]];
-  // The word, its meaning, then the word slowly and once more at normal speed.
+  // The word, its meaning, the word slowly, then syllable by syllable, and once more at normal speed.
   const lang = q.speak.lang;
   const word = [term[lang], lang, clipName(term, lang)];
   return [
@@ -404,6 +433,9 @@ function answerParts(q) {
     [term.en, "en", clipName(term, "en")],
     [PAUSE, 1000],
     [term[lang], lang, clipName(term, lang, true)],
+    [PAUSE, 700],
+    // One syllable at a time, so he can hear each part.
+    [term[lang], lang, clipName(term, lang, "syl")],
     [PAUSE, 1000],
     word,
   ];

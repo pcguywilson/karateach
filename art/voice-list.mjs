@@ -131,6 +131,46 @@ const JA = {
 // TTS voice reading the Hangul may not match what the class says.
 const CHECK = new Set(["E Kwon", "Chukyo Marki", "Tauset", "Yauset", "Yaudul", "Yaul", "Keoitskei"]);
 
+// Japanese entries written with word breaks, for the syllable clips only.
+const JA_WORDS = {
+  "Gedan Barai": "げだん ばらい", "Age Uke": "あげ うけ", "Uchi Uke": "うち うけ", "Soto Uke": "そと うけ",
+  "O Goshi": "おお ごし", "O Soto Gari": "おお そと がり", "Zenkutsu Dachi": "ぜんくつ だち",
+  "Kokutsu Dachi": "こうくつ だち", "Kiba Dachi": "きば だち", "Neko Ashi Dachi": "ねこ あし だち",
+  "Mae Geri": "まえ げり", "Yoko Geri": "よこ げり", "Ushiro Geri": "うしろ げり", "Mawashi Geri": "まわし げり",
+  "(Oi) Zuki": "おい づき", "Gyaku Zuki": "ぎゃく づき", "Ippon Seoinage": "いっぽん せおい なげ",
+  "Tomoe Nage": "ともえ なげ", "Tawara Gaeshi": "たわら がえし", "Ashi Barai": "あし ばらい", "Yu Dan Sha": "ゆう だん しゃ",
+  "Shihonage": "しほう なげ", "Kotegaeshi": "こて がえし",
+};
+
+// Syllable by syllable, for the emphasized clip: commas make the voice say each
+// syllable on its own. Korean: one Hangul block per syllable. Japanese: kana
+// grouped into syllables (small kana, ー, ん and long vowels join the one before).
+function syllables(text, lang) {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (lang === "ko") return words.map((w) => [...w].join(", ")).join(". ");
+  const small = "ゃゅょぁぃぅぇぉャュョー";
+  const oRow = "おこそとのほもよろごぞどぼぽょ";
+  const eRow = "えけせてねへめれげぜでべぺ";
+  const uRow = "うくすつぬふむゆるぐずづぶぷ";
+  const out = [];
+  for (const w of words) {
+    const syl = [];
+    let carry = "";
+    for (const ch of w) {
+      const prev = syl[syl.length - 1] || "";
+      const last = prev.slice(-1);
+      if (ch === "っ" && !prev) carry += ch;
+      else if (prev && (ch === "っ" || (ch === "お" && oRow.includes(last)) || small.includes(ch) || ch === "ん" || (ch === "う" && (oRow.includes(last) || uRow.includes(last) || last === "ゅ" || last === "ょ")) || (ch === "い" && eRow.includes(last)))) syl[syl.length - 1] += ch;
+      else {
+        syl.push(carry + ch);
+        carry = "";
+      }
+    }
+    out.push(syl.join("、 "));
+  }
+  return out.join("。 ");
+}
+
 const VOICE = { ko: "ko-KR-SunHiNeural", ja: "ja-JP-NanamiNeural", en: "en-US-AndrewNeural" };
 const rows = [];
 const missing = [];
@@ -162,6 +202,16 @@ for (const term of TERMS) {
       like: hit ? hit[1] : "",
       note: `${term.en}, slow`,
       rate: "-55%",
+      slow: true,
+    });
+    rows.push({
+      file: clipName(term, lang, "syl"),
+      lang,
+      speak: syllables(lang === "ja" && JA_WORDS[word] ? JA_WORDS[word] : hit ? hit[0] : word, lang),
+      handbook: word,
+      like: hit ? hit[1] : "",
+      note: `${term.en}, one syllable at a time`,
+      rate: "-35%",
       slow: true,
     });
   }

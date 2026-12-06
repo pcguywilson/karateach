@@ -228,9 +228,11 @@ export function hush() {
 }
 
 // File names for recorded clips, shared with the recording list generator.
+// slow: true for the slow copy, or "syl" for the syllable-by-syllable copy.
 export function clipName(term, lang, slow = false) {
   const base = term.id.replace(":", "-");
-  return `audio/${lang}${slow ? "-slow" : ""}/${base}.mp3`;
+  const kind = slow === "syl" ? "-syl" : slow ? "-slow" : "";
+  return `audio/${lang}${kind}/${base}.mp3`;
 }
 
 // A pause between spoken parts.

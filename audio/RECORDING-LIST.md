@@ -1,6 +1,6 @@
 # Karateach voice clips
 
-322 clips: 45 Korean, 61 Japanese, 110 English.
+428 clips: 45 Korean, 61 Japanese, 110 English.
 
 Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.
 

@@ -26,6 +26,8 @@ sub init()
     m.voice.observeField("state", "onVoiceState")
     m.lastSay = -1
     m.lastStory = -1
+    m.lastClip = -1
+    m.clipOn = false
     m.voiceOn = false
     m.micOn = false
     m.introLayer = m.top.findNode("introLayer")
@@ -194,6 +196,7 @@ sub ShowOnly(name as string)
     m.revealLayer.visible = (name = "reveal")
     m.sumLayer.visible = (name = "sum")
     m.top.findNode("storyLayer").visible = (name = "story")
+    m.top.findNode("videoLayer").visible = (name = "video")
 end sub
 
 ' ---------- relay ----------
@@ -239,6 +242,7 @@ sub Render(x as object)
         ClearOverlay()
     end if
     m.curScreen = s
+    if s <> "video" then StopClip()
     RenderHud(x)
     PlayVoice(x.say)
 
@@ -261,6 +265,8 @@ sub Render(x as object)
         RenderIntro(x)
     else if s = "story"
         RenderStory(x)
+    else if s = "video"
+        RenderVideo(x)
     end if
 end sub
 

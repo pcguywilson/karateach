@@ -95,6 +95,14 @@
             <Label id="storyCap" translation="[100,12]" width="1720" height="186" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
         </Group>
 
+        <!-- Real martial arts clips between questions -->
+        <Group id="videoLayer" visible="false">
+            <Rectangle width="1920" height="1080" color="0x14213DFF" />
+            <Label id="videoTitle" translation="[100,20]" width="1720" height="120" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+            <Video id="clip" translation="[320,150]" width="1280" height="810" enableUI="false" />
+            <Label id="videoCredit" translation="[100,980]" width="1720" height="70" horizAlign="center" vertAlign="center" wrap="true" maxLines="2" />
+        </Group>
+
         <!-- Cutscenes and celebrations draw on top -->
         <Group id="overlay" />
 

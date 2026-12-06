@@ -515,7 +515,7 @@ sub SetMusicDuck(on as boolean)
 end sub
 
 sub UpdateMusic()
-    on = IsTrue(m.micOn) or IsTrue(m.voiceOn) or IsTrue(m.musicOff)
+    on = IsTrue(m.micOn) or IsTrue(m.voiceOn) or IsTrue(m.musicOff) or IsTrue(m.clipOn)
     if on = m.musicDucked then return
     m.musicDucked = on
     if m.musicName = "" then return
@@ -638,5 +638,59 @@ sub RenderStory(x as object)
         for each sf in st.sfx
             PlaySfxAt(Txt(sf[0]), sf[1] * 1.0)
         end for
+    end if
+end sub
+
+' ---------- real video clips ----------
+sub RenderVideo(x as object)
+    ShowOnly("video")
+    v = x.vid
+    if v = invalid then return
+    id = Num(v.id, -1)
+    if id = m.lastClip then return
+    m.lastClip = id
+    StopAnims()
+    ClearOverlay()
+    t = m.top.findNode("videoTitle")
+    t.font = GetFont(50, true)
+    t.color = "0xFFD23FFF"
+    t.text = Txt(v.title)
+    c = m.top.findNode("videoCredit")
+    c.font = GetFont(26, false)
+    c.color = "0xC8D0E0FF"
+    c.text = Txt(v.credit)
+    ' Roku plays one stream at a time: the music and the voice stop first.
+    m.voice.control = "stop"
+    m.voiceOn = false
+    m.clipOn = true
+    UpdateMusic()
+    clip = m.top.findNode("clip")
+    content = CreateObject("roSGNode", "ContentNode")
+    content.url = Txt(v.url)
+    content.streamFormat = "mp4"
+    clip.content = content
+    if not IsTrue(m.clipWatched)
+        clip.observeField("state", "onClipState")
+        m.clipWatched = true
+    end if
+    m.clipRetry = 0
+    clip.control = "play"
+    print "clip play "; content.url
+end sub
+
+sub StopClip()
+    if not IsTrue(m.clipOn) then return
+    m.top.findNode("clip").control = "stop"
+    m.clipOn = false
+    UpdateMusic()
+end sub
+
+sub onClipState()
+    clip = m.top.findNode("clip")
+    print "clip state "; clip.state; " "; clip.errorMsg
+    if clip.state = "error" and m.clipRetry < 3 and IsTrue(m.clipOn)
+        m.clipRetry = m.clipRetry + 1
+        m.music.control = "stop"
+        clip.control = "play"
     end if
 end sub
