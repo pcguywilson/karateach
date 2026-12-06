@@ -607,6 +607,8 @@ fetch("videos/react/index.json", { cache: "no-cache" })
   .catch(() => {});
 
 function maybeReact(game, kind, then) {
+  // The Revenge round happens in the dojo, so it borrows the board-breaking clips.
+  if (game === "revenge") game = "boards";
   const list = (reactions[game] && reactions[game][kind]) || [];
   if (!list.length || Math.random() >= REACT_CHANCE) return then();
   const key = `${game}-${kind}`;

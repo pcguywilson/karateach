@@ -1,6 +1,6 @@
 // Readies the funny reaction clips for the TV.
 // Put the raw clips in videos/react-raw, named <game>-<right|wrong>-<n>.mp4
-// (games: soccer, boards, baseball, basketball, kart, sumo, dodgeball, ninja).
+// (games: soccer, boards, baseball, basketball, kart, sumo, dodgeball, ninja, boss).
 // Each is cut to at most 6 seconds, fitted to 1280x720, compressed, and saved in
 // videos/react; then videos/react/index.json lists them for the phone.
 // Run: node roku-tools/prep-reactions.mjs [--force]
@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rawDir = path.join(root, "videos", "react-raw");
 const outDir = path.join(root, "videos", "react");
-const GAMES = ["soccer", "boards", "baseball", "basketball", "kart", "sumo", "dodgeball", "ninja"];
+const GAMES = ["soccer", "boards", "baseball", "basketball", "kart", "sumo", "dodgeball", "ninja", "boss"];
 const NAME = /^([a-z]+)-(right|wrong)-(\d+)\.(mp4|mov|webm|m4v)$/i;
 const force = process.argv.includes("--force");
 fs.mkdirSync(outDir, { recursive: true });
