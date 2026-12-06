@@ -6,6 +6,7 @@ import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, po
 import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
 import { Ear, canListen, speak, hush as hushPhone, clipName, unlockAudio, preloadClip, PAUSE, soundCheck, setSpeakSink, clipMs } from "./speech.js";
+import { OPENING, FINALE, PIECES, midFor, wonFor, storyClip } from "./story.js";
 import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
@@ -245,11 +246,49 @@ function startGame(gameId) {
     list,
     missedHere: 0,
     heroShown: false,
+    // The story break comes after question 3 or 4 of a regular game.
+    midAt: isBoss || isRevenge ? 0 : 3 + Math.floor(Math.random() * 2),
   };
   S.ev = null;
   S.q = null;
   S.screen = "play";
+  const story = p.story || (p.story = {});
+  if (!story.opening && !isRevenge) {
+    story.opening = true;
+    save();
+    return playStory(OPENING, intro);
+  }
   intro();
+}
+
+// ----- story breaks -----
+let storyId = 0;
+function playStory(scene, then) {
+  clearTimers();
+  ear.stop();
+  S.listening = false;
+  const sess = S.sess;
+  S.phase = "story";
+  S.story = { scene, then, sess };
+  tv({ s: "story", g: sess ? sess.game : "", st: { ...scene.tv, id: ++storyId, cap: scene.cap || scene.text } });
+  render();
+  const t0 = Date.now();
+  const minMs = scene.tv.dur * 1000;
+  later(minMs + 25000, finishStory);
+  speak([[scene.text, "en", storyClip(scene.id)]]).then(() => {
+    if (!S.story || S.story.scene !== scene) return;
+    later(Math.max(1200, minMs - (Date.now() - t0)), finishStory);
+  });
+}
+
+function finishStory() {
+  const st = S.story;
+  if (!st) return;
+  S.story = null;
+  clearTimers();
+  hush();
+  if (S.sess !== st.sess) return;
+  st.then();
 }
 
 // How to play: shown on the TV, spoken the first time each game comes up in a session.
@@ -283,6 +322,15 @@ function nextQuestion() {
   const sess = S.sess;
   clearTimers();
   if (sess.game === "boss" ? sess.hp <= 0 : sess.qn >= sess.qt) return endGame();
+  if (sess.midAt && sess.qn === sess.midAt && !sess.midDone) {
+    sess.midDone = true;
+    const p = player();
+    const turns = (p.story || (p.story = {})).turns || (p.story.turns = {});
+    const scene = midFor(sess.game, turns[sess.game] || 0);
+    turns[sess.game] = (turns[sess.game] || 0) + 1;
+    save();
+    if (scene) return playStory(scene, nextQuestion);
+  }
   sess.qn += 1;
   let q;
   if (sess.layout === "match") q = nextMatch(sess);
@@ -591,10 +639,23 @@ function endGame() {
   if (stripeNow) p.stripes.bluestripe = true;
   save();
 
-  const afterCele = () => {
+  // Story: a game won with at least one star returns its stripe piece; the Boss ends it.
+  const story = p.story || (p.story = {});
+  const pieces = story.pieces || (story.pieces = {});
+  let storyScene = null;
+  if (PIECES.includes(sess.game) && starsNow > 0 && !pieces[sess.game]) {
+    pieces[sess.game] = true;
+    storyScene = wonFor(sess.game, Object.keys(pieces).length);
+  } else if (sess.game === "boss" && !story.finale) {
+    story.finale = true;
+    storyScene = FINALE;
+  }
+  save();
+  const afterStory = () => {
     if (stripeNow) return celebrate("Blue Stripe earned!", showSummary);
     showSummary();
   };
+  const afterCele = () => (storyScene ? playStory(storyScene, afterStory) : afterStory());
   const perfect = sess.game !== "boss" && sess.qt > 0 && sess.right === sess.qt;
   if (sess.game === "boss") celebrate("You beat Sensei Grumbles!", afterCele);
   else if (perfect) celebrate("Perfect game!", afterCele);
@@ -747,6 +808,15 @@ function render() {
         ${quit}`;
       return;
     }
+    if (S.phase === "story") {
+      m.innerHTML = `
+        <div class="playtop"><b>${esc(sess.title)}</b></div>
+        <div class="bigicon">📺</div>
+        ${voice ? "" : `<div class="prompt howto">${esc(S.story ? S.story.scene.cap || S.story.scene.text : "")}</div>`}
+        <button class="big go" data-act="skipStory">Skip</button>
+        ${quit}`;
+      return;
+    }
     if (!q) {
       m.innerHTML = "";
       return;
@@ -856,6 +926,7 @@ function toast(text) {
 }
 
 function stopPlay() {
+  S.story = null;
   ear.stop();
   hush();
   clearTimers();
@@ -922,6 +993,8 @@ function onAct(act, el) {
       return startGame("boss");
     case "finish":
       return finishSession();
+    case "skipStory":
+      return finishStory();
     case "startNow":
       if (S.phase === "intro") {
         hush();

@@ -87,6 +87,14 @@
             <Poster id="sumKid" uri="pkg:/images/kid_green.png" translation="[140,580]" width="300" height="420" loadDisplayMode="scaleToFit" />
         </Group>
 
+        <!-- Story breaks: a scene drawn from the game's art, with a caption -->
+        <Group id="storyLayer" visible="false">
+            <Poster id="storyBg" width="1920" height="1080" />
+            <Group id="storyActors" />
+            <Rectangle id="storyCapBack" translation="[0,900]" width="1920" height="180" color="0x14213DE6" />
+            <Label id="storyCap" translation="[120,910]" width="1680" height="160" horizAlign="center" vertAlign="center" wrap="true" maxLines="3" />
+        </Group>
+
         <!-- Cutscenes and celebrations draw on top -->
         <Group id="overlay" />
 

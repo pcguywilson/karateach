@@ -691,7 +691,70 @@ function bgNinja() {
   `);
 }
 
+
+// ----- story props -----
+function melon() {
+  let stripes = "";
+  for (let i = -3; i <= 3; i++) stripes += `<path d="M${120 + i * 26} 18 Q${120 + i * 34} 100 ${120 + i * 26} 182" stroke="#1f6b2a" stroke-width="12" fill="none"/>`;
+  return S(240, 200, `<clipPath id="mc"><ellipse cx="120" cy="100" rx="110" ry="84"/></clipPath><ellipse cx="120" cy="100" rx="110" ry="84" fill="#5fbf4a"/><g clip-path="url(#mc)">${stripes}</g><ellipse cx="120" cy="100" rx="110" ry="84" fill="none" stroke="${INK}" stroke-width="${SW}"/><ellipse cx="86" cy="56" rx="26" ry="12" fill="#fff" opacity=".45"/>`);
+}
+function banana() {
+  return S(220, 150, `<path d="M24 30 Q110 190 196 30 Q110 100 24 30 Z" fill="#ffd23f" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    <path d="M24 30 L12 14 M196 30 L208 16" stroke="${INK}" stroke-width="${SW}" stroke-linecap="round"/><path d="M60 82 Q110 118 160 82" stroke="#e0a800" stroke-width="6" fill="none"/>`);
+}
+function glue() {
+  return S(160, 250, `<rect x="62" y="10" width="36" height="50" rx="10" fill="#f58a1f" stroke="${INK}" stroke-width="${SW}"/>
+    <rect x="20" y="56" width="120" height="184" rx="26" fill="#ffffff" stroke="${INK}" stroke-width="${SW}"/>
+    <rect x="20" y="110" width="120" height="70" fill="#4cc3ff"/><rect x="20" y="56" width="120" height="184" rx="26" fill="none" stroke="${INK}" stroke-width="${SW}"/>
+    <text x="80" y="160" font-family="Arial Black,Arial" font-weight="900" font-size="26" text-anchor="middle" fill="${INK}">GLUE</text>`);
+}
+function fish() {
+  return S(320, 160, `<path d="M40 80 Q40 30 110 40 L230 50 Q290 40 300 80 Q290 120 230 110 L110 120 Q40 130 40 80 Z" fill="#ffd23f" stroke="${INK}" stroke-width="${SW}"/>
+    <circle cx="80" cy="68" r="9" fill="${INK}"/><path d="M296 80 L318 40 L318 120 Z" fill="#f58a1f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M44 92 Q60 100 76 94" stroke="${INK}" stroke-width="5" fill="none"/><path d="M150 50 L180 20 L200 52" fill="#f58a1f" stroke="${INK}" stroke-width="6"/>`);
+}
+function keys() {
+  return S(200, 170, `<circle cx="60" cy="60" r="40" fill="none" stroke="#9aa7b8" stroke-width="14"/><circle cx="60" cy="60" r="40" fill="none" stroke="${INK}" stroke-width="4"/>
+    <path d="M90 80 L180 130 L170 148 L150 136 L144 150 L128 142 L134 128 L82 98 Z" fill="#ffd23f" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
+    <path d="M70 96 L110 160 L92 166 L84 150 L72 158 L64 146 L72 138 L54 106 Z" fill="#f2d48b" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`);
+}
+function sack() {
+  return S(240, 270, `<path d="M70 70 Q20 140 30 220 Q40 262 120 262 Q200 262 210 220 Q220 140 170 70 Z" fill="#c98b4a" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    <path d="M80 70 L60 30 L100 50 L120 20 L140 50 L180 30 L160 70" fill="#c98b4a" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    <rect x="70" y="62" width="100" height="18" rx="9" fill="#7a4a21"/>
+    <text x="120" y="190" font-family="Arial Black,Arial" font-weight="900" font-size="60" text-anchor="middle" fill="#7a4a21">?</text>`);
+}
+function piece() {
+  let stitch = "";
+  for (let x = 30; x < 250; x += 22) stitch += `<path d="M${x} 24 L${x + 10} 24 M${x} 74 L${x + 10} 74" stroke="#bfe6ff" stroke-width="4"/>`;
+  return S(280, 100, `<rect x="10" y="10" width="260" height="80" rx="16" fill="#2f7de1" stroke="${INK}" stroke-width="${SW}"/>${stitch}<rect x="24" y="18" width="110" height="14" rx="7" fill="#fff" opacity=".4"/>`);
+}
+function pie() {
+  return S(220, 140, `<path d="M20 70 L200 70 L180 120 L40 120 Z" fill="#c98b4a" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    <path d="M14 72 Q30 20 70 40 Q100 6 140 36 Q180 14 206 72 Z" fill="#ffffff" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/><circle cx="110" cy="26" r="14" fill="#e8453c" stroke="${INK}" stroke-width="5"/>`);
+}
+function cloud() {
+  return S(340, 240, `<path d="M70 190 Q10 190 20 140 Q20 90 80 100 Q90 30 160 40 Q220 10 250 70 Q320 60 320 130 Q330 190 260 190 Z" fill="#e6e1f5" stroke="${INK}" stroke-width="${SW}" stroke-linejoin="round"/>
+    <path d="M90 150 Q130 120 170 150 M190 140 Q220 120 250 140" stroke="#b9b0d6" stroke-width="8" fill="none" stroke-linecap="round"/>`);
+}
+function scroll() {
+  return S(300, 220, `<rect x="40" y="30" width="220" height="160" fill="#f7e7c1" stroke="${INK}" stroke-width="${SW}"/>
+    <rect x="20" y="16" width="260" height="28" rx="14" fill="#c98b4a" stroke="${INK}" stroke-width="${SW}"/><rect x="20" y="176" width="260" height="28" rx="14" fill="#c98b4a" stroke="${INK}" stroke-width="${SW}"/>
+    <path d="M70 80 Q110 60 150 90 T230 80" stroke="#e8453c" stroke-width="6" fill="none" stroke-dasharray="12 10"/><path d="M210 120 l20 20 m0 -20 l-20 20" stroke="#e8453c" stroke-width="8"/>
+    <circle cx="80" cy="140" r="12" fill="#2f7de1"/>`);
+}
+
 const ASSETS = {
+  melon: [240, 200, melon],
+  banana: [220, 150, banana],
+  glue: [160, 250, glue],
+  fish: [320, 160, fish],
+  keys: [200, 170, keys],
+  sack: [240, 270, sack],
+  piece: [280, 100, piece],
+  pie: [220, 140, pie],
+  cloud: [340, 240, cloud],
+  scroll: [300, 220, scroll],
   shuriken: [110, 110, shuriken],
   target: [340, 440, target],
   bg_ninja: [1920, 1080, bgNinja],

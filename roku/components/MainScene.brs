@@ -25,6 +25,7 @@ sub init()
     m.voice = m.top.findNode("voice")
     m.voice.observeField("state", "onVoiceState")
     m.lastSay = -1
+    m.lastStory = -1
     m.voiceOn = false
     m.micOn = false
     m.introLayer = m.top.findNode("introLayer")
@@ -192,6 +193,7 @@ sub ShowOnly(name as string)
     m.top.findNode("card").visible = (name <> "intro")
     m.revealLayer.visible = (name = "reveal")
     m.sumLayer.visible = (name = "sum")
+    m.top.findNode("storyLayer").visible = (name = "story")
 end sub
 
 ' ---------- relay ----------
@@ -257,6 +259,8 @@ sub Render(x as object)
         RenderSummary(x)
     else if s = "intro"
         RenderIntro(x)
+    else if s = "story"
+        RenderStory(x)
     end if
 end sub
 

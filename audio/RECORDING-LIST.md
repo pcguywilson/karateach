@@ -1,6 +1,6 @@
 # Karateach voice clips
 
-296 clips: 45 Korean, 61 Japanese, 84 English.
+322 clips: 45 Korean, 61 Japanese, 110 English.
 
 Save each clip as MP3 at the path in the File column (inside the repo's `audio` folder). Any clip that is missing falls back to the phone's own voice, so they can come in a few at a time.
 
@@ -214,4 +214,30 @@ Suggested voices: Korean ko-KR-SunHiNeural, Japanese ja-JP-NanamiNeural, English
 | en/howto-ninja.mp3 | Ninja stars! Four meanings sit on the board. A Korean or Japanese word pops up. Say or tap the meaning that matches to throw a star. Match them all! |  |  | how to play: ninja |
 | en/howto-revenge.mp3 | Revenge round! These are the words you missed. Get them right this time! |  |  | how to play: revenge |
 | en/howto-boss.mp3 | Boss battle! Sensei Grumbles is here. Every right answer knocks off some of his health. Be quick, the timer is shorter! |  |  | how to play: boss |
+| en/story-opening.mp3 | Oh no! Sensei Grumbles snatched your Blue Stripe, chopped it into eight pieces, and hid one in every game! Win a game to get its piece back. Find all eight, then face Grumbles himself! |  |  | story: opening |
+| en/story-finale.mp3 | You did it! All eight pieces are back. Sensei Grumbles starts to laugh. It was a test all along, and you passed! He ties on your Blue Stripe. Kihap! |  |  | story: finale |
+| en/story-mid-soccer-1.mp3 | Wait! Sensei Grumbles swapped your soccer ball for a watermelon! No problem. One big kick sends it right back at him. Splat! |  |  | story: mid-soccer-1 |
+| en/story-mid-soccer-2.mp3 | Poof! Grumbles hid the goal in a cloud of smoke. Silly Grumbles. One karate kick blows it all away! |  |  | story: mid-soccer-2 |
+| en/story-mid-boards-1.mp3 | Sneaky! Grumbles spilled glue on the dojo floor so you would get stuck. You leap right over it, and he steps in his own glue! |  |  | story: mid-boards-1 |
+| en/story-mid-boards-2.mp3 | Grumbles threw a squeaky rubber fish to distract you. You bounce it right back at him. Boing! |  |  | story: mid-boards-2 |
+| en/story-mid-baseball-1.mp3 | Grumbles is pitching cream pies now! You knock it right back. Splat, right in his face! |  |  | story: mid-baseball-1 |
+| en/story-mid-baseball-2.mp3 | Grumbles grabbed the bag of baseballs and ran off! You chase him down and get it back. |  |  | story: mid-baseball-2 |
+| en/story-mid-basketball-1.mp3 | Hey! Grumbles snatched the basketball! You chase him all the way around the court and grab it back. |  |  | story: mid-basketball-1 |
+| en/story-mid-basketball-2.mp3 | Grumbles tossed a watermelon instead of a basketball! Nice block. It bounces right back to him. |  |  | story: mid-basketball-2 |
+| en/story-mid-kart-1.mp3 | Grumbles swiped your go-kart keys! You chase him down and take them back. Vroom! |  |  | story: mid-kart-1 |
+| en/story-mid-kart-2.mp3 | Grumbles dropped a banana peel on the track! You jump right over it, and he slips on his own peel! |  |  | story: mid-kart-2 |
+| en/story-mid-sumo-1.mp3 | Grumbles is hiding in a cloud of smoke in the sumo ring! One mighty push blows it away. |  |  | story: mid-sumo-1 |
+| en/story-mid-sumo-2.mp3 | Grumbles threw a pie into the ring! A sumo slap sends it flying back. Splat! |  |  | story: mid-sumo-2 |
+| en/story-mid-dodgeball-1.mp3 | Grumbles snuck a rubber fish into the game! You catch it and fire it right back. Got him! |  |  | story: mid-dodgeball-1 |
+| en/story-mid-dodgeball-2.mp3 | Watch out, a watermelon! Grumbles threw it, but you bounce it right back at him! |  |  | story: mid-dodgeball-2 |
+| en/story-mid-ninja-1.mp3 | Grumbles vanished in a cloud of ninja smoke! But a real ninja can see through smoke. Hi-yah! |  |  | story: mid-ninja-1 |
+| en/story-mid-ninja-2.mp3 | Grumbles spilled glue to catch you! You leap over it like a ninja, and he gets stuck instead! |  |  | story: mid-ninja-2 |
+| en/story-won-soccer.mp3 | You found the soccer piece of your stripe! |  |  | story: won-soccer |
+| en/story-won-boards.mp3 | You found the board breaking piece of your stripe! |  |  | story: won-boards |
+| en/story-won-baseball.mp3 | You found the baseball piece of your stripe! |  |  | story: won-baseball |
+| en/story-won-basketball.mp3 | You found the basketball piece of your stripe! |  |  | story: won-basketball |
+| en/story-won-kart.mp3 | You found the go-kart piece of your stripe! |  |  | story: won-kart |
+| en/story-won-sumo.mp3 | You found the sumo piece of your stripe! |  |  | story: won-sumo |
+| en/story-won-dodgeball.mp3 | You found the dodgeball piece of your stripe! |  |  | story: won-dodgeball |
+| en/story-won-ninja.mp3 | You found the ninja star piece of your stripe! |  |  | story: won-ninja |
 

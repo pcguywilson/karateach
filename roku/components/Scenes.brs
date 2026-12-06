@@ -585,3 +585,57 @@ sub onVoiceState()
         end if
     end if
 end sub
+
+' ---------- story breaks ----------
+' The phone sends the whole scene: a background, actors (images with a start
+' place and size), keyframes for each actor, sounds, and a caption.
+sub RenderStory(x as object)
+    ShowOnly("story")
+    st = x.st
+    if st = invalid then return
+    id = Num(st.id, -1)
+    if id = m.lastStory then return
+    m.lastStory = id
+    StopAnims()
+    ClearOverlay()
+    m.top.findNode("storyBg").uri = "pkg:/images/" + Txt(st.bg) + ".png"
+    cap = m.top.findNode("storyCap")
+    cap.font = GetFont(44, true)
+    cap.color = "0xFFFFFFFF"
+    cap.text = Txt(st.cap)
+    group = m.top.findNode("storyActors")
+    group.removeChildrenIndex(group.getChildCount(), 0)
+    if st.actors <> invalid
+        for each ac in st.actors
+            img = Txt(ac.img)
+            uri = "pkg:/images/" + img + ".png"
+            if img = "KID" then uri = m.kid.uri
+            p = NewPoster(group, "st_" + Txt(ac.n), uri, Num(ac.x, 0), Num(ac.y, 0), Num(ac.w, 100), Num(ac.h, 100))
+            if ac.o <> invalid then p.opacity = ac.o
+        end for
+    end if
+    a = Anim(Num(st.dur, 6) * 1.0)
+    if st.keys <> invalid
+        for each k in st.keys
+            times = []
+            for each t in k[2]
+                times.push(t * 1.0)
+            end for
+            vals = []
+            for each v in k[3]
+                if type(v) = "roArray"
+                    vals.push([v[0] * 1.0, v[1] * 1.0])
+                else
+                    vals.push(v * 1.0)
+                end if
+            end for
+            K(a, "st_" + Txt(k[0]), Txt(k[1]), times, vals)
+        end for
+    end if
+    PlayAnim(a)
+    if st.sfx <> invalid
+        for each s in st.sfx
+            PlaySfxAt(Txt(s[0]), s[1] * 1.0)
+        end for
+    end if
+end sub
