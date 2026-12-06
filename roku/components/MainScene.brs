@@ -22,6 +22,11 @@ sub init()
     m.menuLayer = m.top.findNode("menuLayer")
     m.playLayer = m.top.findNode("playLayer")
     m.revealLayer = m.top.findNode("revealLayer")
+    m.voice = m.top.findNode("voice")
+    m.voice.observeField("state", "onVoiceState")
+    m.lastSay = -1
+    m.voiceOn = false
+    m.micOn = false
     m.introLayer = m.top.findNode("introLayer")
     m.sumLayer = m.top.findNode("sumLayer")
     m.overlay = m.top.findNode("overlay")
@@ -233,6 +238,7 @@ sub Render(x as object)
     end if
     m.curScreen = s
     RenderHud(x)
+    PlayVoice(x.say)
 
     if s = "menu"
         RenderMenu(x)

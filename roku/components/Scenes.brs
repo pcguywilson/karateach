@@ -490,8 +490,15 @@ sub PlayMusic(name as string)
     if not m.musicDucked then m.music.control = "play"
 end sub
 
-' The phone mic hears the TV, so music pauses while it listens.
+' The phone mic hears the TV, so music pauses while it listens. It also pauses
+' while the voice talks.
 sub SetMusicDuck(on as boolean)
+    m.micOn = on
+    UpdateMusic()
+end sub
+
+sub UpdateMusic()
+    on = IsTrue(m.micOn) or IsTrue(m.voiceOn)
     if on = m.musicDucked then return
     m.musicDucked = on
     if m.musicName = "" then return
@@ -501,5 +508,41 @@ sub SetMusicDuck(on as boolean)
         m.music.control = "resume"
     else
         m.music.control = "play"
+    end if
+end sub
+
+' Spoken words: the phone sends a list of clip addresses; they play here in order.
+sub PlayVoice(say as object)
+    if say = invalid then return
+    id = Num(say.id, -1)
+    if id = m.lastSay then return
+    m.lastSay = id
+    m.voice.control = "stop"
+    urls = say.urls
+    if urls = invalid or urls.Count() = 0
+        m.voiceOn = false
+        UpdateMusic()
+        return
+    end if
+    content = CreateObject("roSGNode", "ContentNode")
+    for each u in urls
+        item = content.createChild("ContentNode")
+        item.url = u
+        item.streamFormat = "mp3"
+    end for
+    m.voice.contentIsPlaylist = true
+    m.voice.content = content
+    m.voiceOn = true
+    UpdateMusic()
+    m.voice.control = "play"
+end sub
+
+sub onVoiceState()
+    st = m.voice.state
+    if st = "finished" or st = "stopped" or st = "error"
+        if m.voiceOn
+            m.voiceOn = false
+            UpdateMusic()
+        end if
     end if
 end sub

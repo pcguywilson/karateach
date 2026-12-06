@@ -180,9 +180,25 @@ async function playClip(url) {
 // Speaks a list of [text, lang, clip] parts in order. The clip plays when it exists;
 // otherwise the phone voice reads the text, skipping foreign parts it has no voice for.
 let speakGen = 0;
+let sink = null;
+// When set, speech goes to sink(parts) (the TV) instead of the phone speaker.
+export function setSpeakSink(fn) {
+  sink = fn;
+}
+
+// How long a clip runs, in ms, or 0 when it can't be loaded.
+export async function clipMs(url) {
+  const buf = await preloadClip(url);
+  return buf ? buf.duration * 1000 : 0;
+}
+
 export async function speak(parts) {
   hush();
   const gen = speakGen;
+  if (sink) {
+    await sink(parts, () => gen !== speakGen);
+    return;
+  }
   for (const [text, lang, clip] of parts) {
     if (text === PAUSE) {
       await new Promise((r) => setTimeout(r, lang));

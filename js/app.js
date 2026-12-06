@@ -5,7 +5,7 @@ import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED } from "./engine.js";
 import { matchesAnswer, parsePick, matchChoice } from "./voice.js";
 import { Link } from "./link.js";
-import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip, PAUSE, soundCheck } from "./speech.js";
+import { Ear, canListen, speak, hush as hushPhone, clipName, unlockAudio, preloadClip, PAUSE, soundCheck, setSpeakSink, clipMs } from "./speech.js";
 import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
@@ -141,8 +141,45 @@ function hud() {
   };
 }
 
+let lastTv = null;
 function tv(x) {
-  link.send({ ...x, h: hud() });
+  lastTv = x;
+  link.send({ ...x, h: hud(), say: S.say || null });
+}
+
+// ---------- voice on the TV ----------
+// The phone sends clip addresses and the TV plays them. The phone waits as long as
+// the clips run, so the game keeps its timing.
+const PAGE_BASE = new URL(".", location.href).href;
+const PAUSE_CLIP = { 500: "audio/sfx/pause-500.mp3", 700: "audio/sfx/pause-700.mp3" };
+let sayId = 0;
+
+async function speakOnTv(parts, cancelled) {
+  const urls = [];
+  let total = 0;
+  for (const [text, lang, clip] of parts) {
+    const file = text === PAUSE ? PAUSE_CLIP[lang] || PAUSE_CLIP[500] : clip;
+    if (!file) continue;
+    const ms = await clipMs(file);
+    if (!ms) continue;
+    urls.push(new URL(file, PAGE_BASE).href);
+    total += ms;
+  }
+  if (cancelled() || !urls.length) return;
+  S.say = { id: ++sayId, urls };
+  if (lastTv) tv(lastTv);
+  // Allow for the relay and the TV starting the stream.
+  const end = Date.now() + total + 900;
+  while (Date.now() < end && !cancelled()) await new Promise((r) => setTimeout(r, 100));
+}
+
+function hush() {
+  hushPhone();
+  if (S.say && S.say.urls.length) S.say = { id: ++sayId, urls: [] };
+}
+
+function applySoundOut() {
+  setSpeakSink(store.soundOn === "phone" ? null : speakOnTv);
 }
 
 function tvMenu(title, sub, items) {
@@ -750,7 +787,11 @@ function render() {
         .map(([id, sp]) => `<button class="big ${speed() === sp ? "sel" : ""}" data-act="speed" data-id="${id}">${sp.label}<small>${sp.answer / 1000}s to answer</small></button>`)
         .join("")}</div>
       <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
-      <button class="big" data-act="testSound">🔊 Test sound</button>
+      <label>Voice plays on</label>
+      <div class="speeds two">${[["tv", "📺 TV"], ["phone", "📱 Phone"]]
+        .map(([id, l]) => `<button class="big ${(store.soundOn || "tv") === id ? "sel" : ""}" data-act="soundOn" data-id="${id}">${l}</button>`)
+        .join("")}</div>
+      <button class="big" data-act="testSound">🔊 Test sound on the phone</button>
       <p class="hint" id="soundReport"></p>
       <button class="big" data-act="toConnect">Change TV code</button>
       <button class="big" data-act="deletePlayer">Delete ${p ? esc(p.name) : "player"}</button>
@@ -870,6 +911,11 @@ function onAct(act, el) {
       store.speed = el.dataset.id;
       save();
       return render();
+    case "soundOn":
+      store.soundOn = el.dataset.id;
+      save();
+      applySoundOut();
+      return render();
     case "testSound":
       return testSound();
     case "closeSettings":
@@ -901,6 +947,7 @@ async function keepAwake() {
 }
 
 export function boot() {
+  applySoundOut();
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") keepAwake();
   });

@@ -109,3 +109,4 @@ button.link { font: inherit; border: 0; background: none; color: var(--sun); tex
 .speeds button { text-align: center; padding: 8px 4px; font-size: 1.1rem; }
 .speeds button small { display: block; font-size: .8rem; font-weight: 600; }
 .speeds button.sel { background: var(--sun); }
+.speeds.two { grid-template-columns: 1fr 1fr; }

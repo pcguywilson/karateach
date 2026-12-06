@@ -90,6 +90,8 @@
         <!-- Cutscenes and celebrations draw on top -->
         <Group id="overlay" />
 
+        <Audio id="voice" />
+
         <Label id="status" translation="[20,1050]" width="600" height="30" />
     </children>
 </component>
