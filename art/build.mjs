@@ -557,28 +557,47 @@ function kart(driver) {
 }
 function bgGym() {
   let planks = "";
-  for (let i = 0; i < 24; i++) planks += `<rect x="${i * 80}" y="640" width="80" height="440" fill="${i % 2 ? "#e0a95f" : "#e9b874"}"/>`;
+  for (let i = -6; i < 30; i++) {
+    const xt = 960 + (i * 80 - 960) * 0.9, xb = 960 + (i * 80 - 960) * 1.5;
+    planks += `<path d="M${xt} 640 L${xt + 72} 640 L${xb + 120} 1080 L${xb} 1080 Z" fill="${i % 2 ? "#e0a95f" : "#eabb7a"}"/>`;
+  }
+  let banners = "";
+  ["#e8453c", "#ffd23f", "#4cc3ff", "#8be07f", "#f58a1f"].forEach((c, i) => {
+    const x = 180 + i * 360;
+    banners += `<path d="M${x} 130 L${x + 120} 130 L${x + 120} 300 L${x + 60} 270 L${x} 300 Z" fill="${c}" stroke="${INK}" stroke-width="6"/><circle cx="${x + 60}" cy="190" r="26" fill="#ffffff" opacity=".85"/>`;
+  });
   return BG(`
-    <rect width="1920" height="1080" fill="#3c4f73"/>
-    <rect y="80" width="1920" height="40" fill="#ffd23f"/>
-    <rect y="560" width="1920" height="80" fill="#2b3a55"/>
+    <defs><linearGradient id="gymwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3a5c"/><stop offset="1" stop-color="#4a6290"/></linearGradient></defs>
+    <rect width="1920" height="1080" fill="url(#gymwall)"/>
+    ${lights(480, 60)}${lights(1440, 60)}
+    ${banners}
+    <rect y="330" width="1920" height="230" fill="#22304d"/>
+    ${crowd(350, 4, 0.9)}
+    <rect y="560" width="1920" height="80" fill="#1e5bd8"/><rect y="560" width="1920" height="24" fill="url(#shine)"/>
+    <rect y="640" width="1920" height="440" fill="url(#wood)"/>
     ${planks}
+    <rect y="640" width="1920" height="440" fill="url(#shine)" opacity=".5"/>
     <path d="M0 640 L1920 640" stroke="${INK}" stroke-width="8"/>
-    <ellipse cx="1380" cy="1000" rx="420" ry="90" fill="none" stroke="#fff" stroke-width="10"/>
+    <ellipse cx="1380" cy="1000" rx="420" ry="90" fill="none" stroke="#fff" stroke-width="10" opacity=".9"/>
   `);
 }
 function bgTrack() {
   let curb = "";
-  for (let x = 0; x < 1920; x += 80) curb += `<rect x="${x}" y="600" width="40" height="30" fill="#e8453c"/><rect x="${x + 40}" y="600" width="40" height="30" fill="#fff"/><rect x="${x}" y="1040" width="40" height="30" fill="#fff"/><rect x="${x + 40}" y="1040" width="40" height="30" fill="#e8453c"/>`;
+  for (let x = 0; x < 1920; x += 80) curb += `<rect x="${x}" y="600" width="40" height="30" fill="#e8453c"/><rect x="${x + 40}" y="600" width="40" height="30" fill="#fff"/><rect x="${x}" y="1040" width="40" height="40" fill="#fff"/><rect x="${x + 40}" y="1040" width="40" height="40" fill="#e8453c"/>`;
   let trees = "";
-  for (let x = 60; x < 1920; x += 220) trees += `<circle cx="${x}" cy="470" r="70" fill="#3daa4a" stroke="${INK}" stroke-width="8"/><rect x="${x - 12}" y="530" width="24" height="60" fill="#7a4a21" stroke="${INK}" stroke-width="6"/>`;
+  for (let x = 60; x < 1920; x += 220) trees += `<circle cx="${x}" cy="470" r="70" fill="#3daa4a" stroke="${INK}" stroke-width="8"/><circle cx="${x - 22}" cy="448" r="26" fill="#ffffff" opacity=".22"/><rect x="${x - 12}" y="530" width="24" height="60" fill="#7a4a21" stroke="${INK}" stroke-width="6"/>`;
+  let hills = `<path d="M0 420 Q240 260 520 380 Q800 240 1100 370 Q1400 230 1700 360 Q1820 320 1920 340 L1920 600 L0 600 Z" fill="#6cc96a" filter="url(#far)"/>`;
   return BG(`
-    <rect width="1920" height="1080" fill="#4cc3ff"/>
-    <ellipse cx="300" cy="200" rx="160" ry="60" fill="#fff"/><ellipse cx="1500" cy="160" rx="200" ry="70" fill="#fff"/>
-    <rect y="380" width="1920" height="220" fill="#8be07f"/>
+    <rect width="1920" height="1080" fill="url(#sky)"/>
+    <circle cx="1650" cy="150" r="80" fill="#fff3a0"/><circle cx="1650" cy="150" r="180" fill="url(#glow)"/>
+    <ellipse cx="300" cy="200" rx="160" ry="50" fill="#fff" opacity=".9"/><ellipse cx="1100" cy="140" rx="200" ry="56" fill="#fff" opacity=".8"/>
+    ${hills}
+    <rect y="420" width="1920" height="180" fill="#8be07f" opacity=".6"/>
     ${trees}
-    <rect y="630" width="1920" height="410" fill="#5d6670"/>
+    <defs><linearGradient id="road" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f5863"/><stop offset="1" stop-color="#6b7480"/></linearGradient></defs>
+    <rect y="630" width="1920" height="410" fill="url(#road)"/>
     <path d="M0 835 L1920 835" stroke="#fff" stroke-width="10" stroke-dasharray="80 60"/>
+    <rect y="630" width="1920" height="40" fill="#14213d" opacity=".25"/>
     ${curb}
   `);
 }
@@ -588,23 +607,41 @@ function dodgeball() {
 }
 function bgSumo() {
   return BG(`
-    <rect width="1920" height="1080" fill="#7a4a21"/>
-    <rect y="0" width="1920" height="300" fill="#5a3418"/>
-    <path d="M200 0 L200 120 Q960 220 1720 120 L1720 0" fill="#e8453c" stroke="${INK}" stroke-width="10"/>
-    <path d="M200 120 L230 300 M1720 120 L1690 300" stroke="#ffd23f" stroke-width="14"/>
-    <ellipse cx="960" cy="760" rx="900" ry="300" fill="#e0c088" stroke="${INK}" stroke-width="10"/>
+    <defs>
+      <radialGradient id="sumospot" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#b9763a"/><stop offset="1" stop-color="#3a200c"/></radialGradient>
+      <linearGradient id="clay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0d49c"/><stop offset="1" stop-color="#c99f5c"/></linearGradient>
+    </defs>
+    <rect width="1920" height="1080" fill="url(#sumospot)"/>
+    ${crowd(330, 3, 0.9)}
+    <rect y="0" width="1920" height="300" fill="#3a200c"/>
+    <path d="M140 0 L140 130 Q960 250 1780 130 L1780 0" fill="#7a2a90" stroke="${INK}" stroke-width="10"/>
+    <path d="M140 130 Q960 250 1780 130" fill="none" stroke="#ffd23f" stroke-width="12"/>
+    <path d="M300 160 L300 260 M960 200 L960 320 M1620 160 L1620 260" stroke="#e8453c" stroke-width="16" stroke-linecap="round"/>
+    <circle cx="300" cy="275" r="18" fill="#e8453c"/><circle cx="960" cy="335" r="18" fill="#e8453c"/><circle cx="1620" cy="275" r="18" fill="#e8453c"/>
+    <ellipse cx="960" cy="560" rx="900" ry="200" fill="url(#glow)" opacity=".8"/>
+    <ellipse cx="960" cy="790" rx="940" ry="320" fill="#8a5a2a"/>
+    <ellipse cx="960" cy="760" rx="900" ry="300" fill="url(#clay)" stroke="${INK}" stroke-width="10"/>
     <ellipse cx="960" cy="740" rx="700" ry="220" fill="none" stroke="#fff8e7" stroke-width="18"/>
+    <ellipse cx="960" cy="700" rx="600" ry="140" fill="#ffffff" opacity=".12" filter="url(#soft)"/>
     <path d="M900 700 L900 780 M1020 700 L1020 780" stroke="#fff8e7" stroke-width="12"/>
   `);
 }
 function bgCourt() {
+  let stripes = "";
+  for (let i = 0; i < 12; i++) stripes += `<rect x="${i * 160}" y="200" width="80" height="380" fill="#ffffff" opacity=".12"/>`;
   return BG(`
-    <rect width="1920" height="1080" fill="#4cc3ff"/>
-    <rect y="200" width="1920" height="380" fill="#ffd23f"/>
-    <rect y="580" width="1920" height="500" fill="#1e5bd8"/>
+    <defs><linearGradient id="courtfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a6ae8"/><stop offset="1" stop-color="#1747b0"/></linearGradient>
+    <linearGradient id="padwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#f5b82e"/></linearGradient></defs>
+    <rect width="1920" height="200" fill="url(#sky)"/>
+    ${lights(400, 70)}${lights(1520, 70)}
+    <rect y="200" width="1920" height="380" fill="url(#padwall)"/>${stripes}
+    <rect y="200" width="1920" height="30" fill="#14213d" opacity=".2"/>
+    <rect y="580" width="1920" height="500" fill="url(#courtfloor)"/>
+    <rect y="580" width="1920" height="500" fill="url(#shine)" opacity=".5"/>
     <path d="M960 580 L960 1080" stroke="#fff" stroke-width="12"/>
     <path d="M0 580 L1920 580" stroke="${INK}" stroke-width="10"/>
     <circle cx="960" cy="830" r="140" fill="none" stroke="#fff" stroke-width="10"/>
+    <ellipse cx="960" cy="700" rx="700" ry="90" fill="#ffffff" opacity=".1" filter="url(#soft)"/>
   `);
 }
 
