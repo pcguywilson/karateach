@@ -93,3 +93,55 @@ export function parsePick(transcript, count) {
   }
   return pick;
 }
+
+// Rough sound-alike spelling, so an English recognizer's "cup" can match "Gup".
+function soundKey(text) {
+  return String(text || "")
+    .toLowerCase()
+    .replace(/[^a-z ]+/g, " ")
+    .replace(/ph/g, "f")
+    .replace(/ck|c|q|g/g, "k")
+    .replace(/x/g, "ks")
+    .replace(/z/g, "s")
+    .replace(/[dt]/g, "t")
+    .replace(/[bp]/g, "p")
+    .replace(/[vw]/g, "f")
+    .replace(/y/g, "i")
+    .replace(/ee|ea/g, "i")
+    .replace(/oo|ou/g, "u")
+    .replace(/h/g, "")
+    .replace(/(.)\1+/g, "$1")
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+function spanScore(heardWords, choiceWords) {
+  const want = choiceWords.join("");
+  if (!want) return 1;
+  let best = 1;
+  for (let k = Math.max(1, choiceWords.length - 1); k <= choiceWords.length + 1; k++) {
+    for (let i = 0; i + k <= heardWords.length; i++) {
+      const got = heardWords.slice(i, i + k).join("");
+      best = Math.min(best, editDistance(got, want) / Math.max(got.length, want.length));
+    }
+  }
+  return best;
+}
+
+// Matches what was said against the words on the tiles themselves (a Korean or
+// Japanese term, or an English meaning). Returns the 0-based choice, or -1 when
+// nothing is a clear match.
+export function matchChoice(transcripts, choices) {
+  const scores = choices.map((c) => {
+    const want = soundKey(String(c).replace(/[()]/g, " "));
+    let best = 1;
+    for (const t of transcripts) best = Math.min(best, spanScore(soundKey(t), want));
+    return best;
+  });
+  let bestIdx = -1;
+  for (let i = 0; i < scores.length; i++) if (bestIdx < 0 || scores[i] < scores[bestIdx]) bestIdx = i;
+  if (bestIdx < 0 || scores[bestIdx] > 0.34) return -1;
+  const others = scores.filter((_, i) => i !== bestIdx);
+  if (others.some((s) => s - scores[bestIdx] < 0.2)) return -1;
+  return bestIdx;
+}

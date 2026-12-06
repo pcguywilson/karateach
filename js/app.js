@@ -3,9 +3,9 @@
 
 import { BELTS, beltIndex } from "./terms.js";
 import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED } from "./engine.js";
-import { matchesAnswer, parsePick } from "./voice.js";
+import { matchesAnswer, parsePick, matchChoice } from "./voice.js";
 import { Link } from "./link.js";
-import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip, PAUSE } from "./speech.js";
+import { Ear, canListen, speak, hush, clipName, unlockAudio, preloadClip, PAUSE, soundCheck } from "./speech.js";
 import { HOWTO, howtoClip } from "./howto.js";
 
 export const GAMES = [
@@ -22,8 +22,15 @@ export const GAMES = [
 const QUESTIONS_PER_GAME = 7;
 const OOPS_MS = 1600;
 const BOSS_HP = 6;
-const TIME_NORMAL = 8000;
-const TIME_BOSS = 5000;
+// Speed, set in grown-up settings: answer time, and how long each screen stays up.
+const SPEEDS = {
+  relaxed: { label: "Relaxed", answer: 15000, boss: 9000, linger: 1800, reveal: 4500 },
+  normal: { label: "Normal", answer: 8000, boss: 5000, linger: 600, reveal: 2600 },
+  quick: { label: "Quick", answer: 6000, boss: 4000, linger: 0, reveal: 1800 },
+};
+function speed() {
+  return SPEEDS[store.speed] || SPEEDS.relaxed;
+}
 const HIT_MS = { sumo: 1800, dodgeball: 2000, basketball: 2000, kart: 2000, soccer: 2000, boards: 1800, baseball: 2200, boss: 1600, revenge: 1800 };
 const MISS_MS = 3200;
 const CELE_MS = 3000;
@@ -248,7 +255,7 @@ function nextQuestion() {
   q.tries = 0;
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
   q.qid = ++qid;
-  q.dur = sess.game === "boss" && q.kind !== "say" ? TIME_BOSS : TIME_NORMAL;
+  q.dur = sess.game === "boss" && q.kind !== "say" ? speed().boss : speed().answer;
   q.lab = labelStyle(sess.game);
   preloadAnswer(q);
   S.q = q;
@@ -326,7 +333,7 @@ function toFallback() {
   clearTimers();
   const q = sayFallback(S.q);
   q.qid = ++qid;
-  q.dur = TIME_NORMAL;
+  q.dur = speed().answer;
   q.wasSay = true;
   q.lab = labelStyle(S.sess.game);
   S.q = q;
@@ -368,7 +375,12 @@ function listen() {
       const pick = parsePick(t, q.choices.length);
       if (pick >= 0) return judge(pick === q.correct, pick);
     }
-    if (isFinal) tvQuestion();
+    if (isFinal) {
+      // He can also say the word on the tile itself.
+      const said = matchChoice(texts, q.choices.map((c) => (c === MATCHED ? "" : c)));
+      if (said >= 0) return judge(said === q.correct, said);
+      tvQuestion();
+    }
   });
 }
 
@@ -416,7 +428,7 @@ function judge(right, pick) {
     save();
     render();
     tvQuestion();
-    const wait = bossDone ? 3600 : HIT_MS[sess.game] || 1800;
+    const wait = (bossDone ? 3600 : HIT_MS[sess.game] || 1800) + speed().linger;
     later(wait, () => {
       if (!bossDone && (sess.streak === 3 || sess.streak === 5)) {
         celebrate(sess.streak === 3 ? "3 in a row!" : "5 in a row!", nextQuestion);
@@ -434,7 +446,7 @@ function judge(right, pick) {
     save();
     render();
     tvQuestion();
-    later(big ? MISS_MS : OOPS_MS, reveal);
+    later((big ? MISS_MS : OOPS_MS) + speed().linger / 2, reveal);
   }
 }
 
@@ -451,7 +463,7 @@ function reveal() {
   // Spoken answer, then a moment for him to say it back, then move on by itself.
   speak(parts).then(() => {
     if (S.phase !== "reveal" || S.q !== q) return;
-    later(2600, () => {
+    later(speed().reveal, () => {
       if (S.phase === "reveal" && S.q === q) nextQuestion();
     });
   });
@@ -733,13 +745,29 @@ function render() {
   if (S.screen === "settings") {
     m.innerHTML = `
       <h2>Grown-up settings</h2>
+      <label>Speed</label>
+      <div class="speeds">${Object.entries(SPEEDS)
+        .map(([id, sp]) => `<button class="big ${speed() === sp ? "sel" : ""}" data-act="speed" data-id="${id}">${sp.label}<small>${sp.answer / 1000}s to answer</small></button>`)
+        .join("")}</div>
       <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
+      <button class="big" data-act="testSound">🔊 Test sound</button>
+      <p class="hint" id="soundReport"></p>
       <button class="big" data-act="toConnect">Change TV code</button>
       <button class="big" data-act="deletePlayer">Delete ${p ? esc(p.name) : "player"}</button>
       <p class="hint">Hold the Karateach logo during a question or a miss to mark the answer right.</p>
       <button class="big go" data-act="closeSettings">Close</button>`;
     return;
   }
+}
+
+// Plays the same word three ways and reports what the phone did, to find why there is no sound.
+async function testSound() {
+  const out = document.querySelector("#soundReport");
+  const show = (t) => {
+    if (out) out.textContent = t;
+  };
+  show("Playing… listen for three words: Hana (clip), Hana (backup clip), then Hello (phone voice).");
+  show(await soundCheck("audio/ko/yellow-one.mp3"));
 }
 
 let toastTimer;
@@ -838,6 +866,12 @@ function onAct(act, el) {
       save();
       S.screen = "players";
       return render();
+    case "speed":
+      store.speed = el.dataset.id;
+      save();
+      return render();
+    case "testSound":
+      return testSound();
     case "closeSettings":
       store.unlockAll = document.querySelector("#unlockAll").checked;
       save();

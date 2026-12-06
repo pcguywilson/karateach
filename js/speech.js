@@ -219,3 +219,34 @@ export function clipName(term, lang, slow = false) {
 
 // A pause between spoken parts.
 export const PAUSE = "__pause__";
+
+// Sound test for grown-up settings: Web Audio, then a plain <audio> element, then the
+// phone voice. Returns a short report of what each step did.
+export async function soundCheck(url) {
+  const lines = [];
+  unlockAudio();
+  let res = null;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+    lines.push(`file ${res.status}`);
+  } catch (e) {
+    lines.push(`file failed (${e.message})`);
+  }
+  lines.push(`webaudio ${ctx ? ctx.state : "none"}`);
+  buffers.delete(url);
+  const ok1 = await playClip(url);
+  lines.push(`clip ${ok1 ? "played" : "failed"}`);
+  const ok2 = await new Promise((resolve) => {
+    const a = new Audio(url);
+    a.onended = () => resolve("played");
+    a.onerror = () => resolve("error");
+    a.play().catch((e) => resolve(`blocked (${e.name})`));
+    setTimeout(() => resolve("timeout"), 5000);
+  });
+  lines.push(`backup ${ok2}`);
+  const v = typeof speechSynthesis !== "undefined";
+  if (v) await sayOne("Hello", "en");
+  lines.push(`voice ${v ? "spoke" : "none"}`);
+  lines.push(navigator.userAgent.replace(/Mozilla\/5.0 /, "").slice(0, 120));
+  return lines.join(" · ");
+}

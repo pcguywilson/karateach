@@ -127,3 +127,15 @@ test("match board: four different words, each matched once, matched tiles marked
   assert.equal(seenIds.size, 4);
   assert.equal(nextMatchQuestion(board), null);
 });
+
+test("saying the word on a tile picks it, even through English hearing", async () => {
+  const { matchChoice } = await import("../js/voice.js");
+  assert.equal(matchChoice(["cup"], ["Dan", "Gup", "Kyu", "Kata"]), 1);
+  assert.equal(matchChoice(["gup"], ["Dan", "Gup"]), 1);
+  assert.equal(matchChoice(["hanna"], ["Hana", "Dool", "Set", "Net"]), 0);
+  assert.equal(matchChoice(["kima sogi"], ["Chongul Sogi", "Kima Sogi", "Fugul Sogi", "Chunbi"]), 1);
+  assert.equal(matchChoice(["mawashi gary"], ["Mae Geri", "Yoko Geri", "Ushiro Geri", "Mawashi Geri"]), 3);
+  assert.equal(matchChoice(["low block"], ["Low Block", "Rising Block", "Inner Block", "Inward Block"]), 0);
+  assert.equal(matchChoice(["banana"], ["Dan", "Gup", "Kyu", "Kata"]), -1);
+  assert.equal(matchChoice(["hello there"], ["Low Block", "Rising Block"]), -1);
+});
