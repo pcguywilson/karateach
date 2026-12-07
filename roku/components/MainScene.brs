@@ -354,7 +354,7 @@ sub RenderHud(x as object)
     m.pilotWanted = (Txt(h.art) = "pilot")
     m.kidUri = uri
     ' The soccer art pilot draws its own kid.
-    if not (m.curGame = "soccer" and IsTrue(m.pilot)) and m.kid.uri <> uri then m.kid.uri = uri
+    if not IsTrue(m.pilot) and m.kid.uri <> uri then m.kid.uri = uri
     m.top.findNode("sumKid").uri = uri
     m.top.findNode("pairKid").uri = uri
     if m.kickKid <> invalid then m.kickKid.uri = uri
@@ -392,11 +392,13 @@ end sub
 ' ---------- question ----------
 
 sub SetupGame(g as string)
-    wantPilot = (g = "soccer" and IsTrue(m.pilotWanted))
+    wantPilot = IsTrue(m.pilotWanted) and (g = "soccer" or NLHas(g))
     if g = m.curGame and wantPilot = IsTrue(m.pilot) then return
     m.curGame = g
     m.pilot = wantPilot
     m.props.removeChildrenIndex(m.props.getChildCount(), 0)
+    m.kid.removeChildrenIndex(m.kid.getChildCount(), 0)
+    m.nlPoses = {}
     m.kid.visible = true
     m.kid.rotation = 0
     m.kid.scale = [1, 1]
@@ -405,7 +407,7 @@ sub SetupGame(g as string)
     m.kid.height = 420
     m.kid.scaleRotateCenter = [150, 210]
     if m.kidUri <> invalid and m.kid.uri <> m.kidUri then m.kid.uri = m.kidUri
-    if wantPilot
+    if wantPilot and g = "soccer"
         SetupSoccerPilot()
     else if g = "soccer"
         m.bg.uri = "pkg:/images/bg_soccer.png"
@@ -469,6 +471,7 @@ sub SetupGame(g as string)
         NewPoster(m.props, "hat", "pkg:/images/hat.png", 1340, 400, 300, 130)
         PlayMusic("boss")
     end if
+    if wantPilot and g <> "soccer" then NLSetup(g)
     ResetProps()
 end sub
 
@@ -544,6 +547,7 @@ sub ResetProps()
         m.top.findNode("senFall").opacity = 0
         m.top.findNode("hat").opacity = 1
     end if
+    if IsTrue(m.pilot) and g <> "soccer" then NLReset(g)
 end sub
 
 ' ---------- soccer art pilot (switched on from the phone's grown-up settings) ----------

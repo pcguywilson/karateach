@@ -3,6 +3,7 @@
     <script type="text/brightscript" uri="pkg:/source/config.brs" />
     <script type="text/brightscript" uri="pkg:/components/MainScene.brs" />
     <script type="text/brightscript" uri="pkg:/components/Scenes.brs" />
+    <script type="text/brightscript" uri="pkg:/components/NewLook.brs" />
     <children>
         <Poster id="bg" width="1920" height="1080" loadDisplayMode="scaleToFill" uri="pkg:/images/bg_menu.png" />
 

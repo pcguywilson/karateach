@@ -325,6 +325,7 @@ sub PlayOops()
     PopText(a, 0.1, "")
     PlaceCheer()
     PlayAnim(a)
+    if IsTrue(m.pilot) then NLOops(m.curGame)
 end sub
 
 ' Three stars circling the head at (kx + 150, ky + 40), starting at t0.
@@ -424,6 +425,7 @@ sub PlayHit(g as string, kind as string, ok as integer, lay as string)
         PlayAnim(a)
         PlaySfxAt("ding", 0.0)
     end if
+    if IsTrue(m.pilot) and g <> "soccer" then NLHit(g, kind, ok)
     PlaceCheer()
     if kind <> "bosshit" and kind <> "bossfall" then HitExtra()
 end sub

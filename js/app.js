@@ -1016,7 +1016,7 @@ function render() {
         .join("")}</div>
       <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
       <label class="check"><input type="checkbox" id="musicOn" ${store.music !== false ? "checked" : ""}> Music on the TV</label>
-      <label class="check"><input type="checkbox" id="soccerPilot" ${store.soccerPilot ? "checked" : ""}> Try the new soccer look (test)</label>
+      <label class="check"><input type="checkbox" id="soccerPilot" ${store.soccerPilot ? "checked" : ""}> Try the new game art (test)</label>
       <label>Voice plays on</label>
       <div class="speeds two">${[["tv", "📺 TV"], ["phone", "📱 Phone"]]
         .map(([id, l]) => `<button class="big ${(store.soundOn || "tv") === id ? "sel" : ""}" data-act="soundOn" data-id="${id}">${l}</button>`)
