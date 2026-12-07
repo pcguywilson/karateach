@@ -375,6 +375,7 @@ function CheerSpot() as object
     g = m.curGame
     lay = m.curLay
     if lay = invalid then lay = ""
+    if g = "soccer" and IsTrue(m.pilot) then return [1480, 880]
     if g = "soccer" then return [560, 740]
     if g = "ninja" then return [1200, 430]
     if g = "basketball" then return [1150, 420]
