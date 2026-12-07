@@ -351,7 +351,10 @@ sub RenderHud(x as object)
     belt = Txt(h.belt)
     if belt = "" then belt = "green"
     uri = "pkg:/images/kid_" + belt + ".png"
-    if m.kid.uri <> uri then m.kid.uri = uri
+    m.pilotWanted = (Txt(h.art) = "pilot")
+    m.kidUri = uri
+    ' The soccer art pilot draws its own kid.
+    if not (m.curGame = "soccer" and IsTrue(m.pilot)) and m.kid.uri <> uri then m.kid.uri = uri
     m.top.findNode("sumKid").uri = uri
     m.top.findNode("pairKid").uri = uri
     if m.kickKid <> invalid then m.kickKid.uri = uri
@@ -389,13 +392,22 @@ end sub
 ' ---------- question ----------
 
 sub SetupGame(g as string)
-    if g = m.curGame then return
+    wantPilot = (g = "soccer" and IsTrue(m.pilotWanted))
+    if g = m.curGame and wantPilot = IsTrue(m.pilot) then return
     m.curGame = g
+    m.pilot = wantPilot
     m.props.removeChildrenIndex(m.props.getChildCount(), 0)
     m.kid.visible = true
     m.kid.rotation = 0
     m.kid.scale = [1, 1]
-    if g = "soccer"
+    m.kid.opacity = 1
+    m.kid.width = 300
+    m.kid.height = 420
+    m.kid.scaleRotateCenter = [150, 210]
+    if m.kidUri <> invalid and m.kid.uri <> m.kidUri then m.kid.uri = m.kidUri
+    if wantPilot
+        SetupSoccerPilot()
+    else if g = "soccer"
         m.bg.uri = "pkg:/images/bg_soccer.png"
         NewPoster(m.props, "goal", "pkg:/images/goal.png", 560, 380, 800, 336)
         NewPoster(m.props, "keeper", "pkg:/images/keeper.png", 840, 440, 240, 272)
@@ -467,7 +479,9 @@ sub ResetProps()
     m.kid.opacity = 1
     m.kid.scale = [1, 1]
     m.kid.visible = true
-    if g = "soccer"
+    if g = "soccer" and IsTrue(m.pilot)
+        ResetSoccerPilot()
+    else if g = "soccer"
         m.kid.translation = [330, 620]
         SetT("keeper", 840, 440, 0)
         SetT("ball", 900, 900, 0)
@@ -530,6 +544,66 @@ sub ResetProps()
         m.top.findNode("senFall").opacity = 0
         m.top.findNode("hat").opacity = 1
     end if
+end sub
+
+' ---------- soccer art pilot (switched on from the phone's grown-up settings) ----------
+' Layered stadium, a kid and a penguin keeper with several poses each, a bulging net.
+
+sub SetupSoccerPilot()
+    m.bg.uri = "pkg:/images/sp_stadium_back.jpg"
+    NewPoster(m.props, "spCrowd", "pkg:/images/sp_crowd_strip.png", 0, 300, 1920, 480)
+    NewPoster(m.props, "spPitch", "pkg:/images/sp_pitch_front.jpg", 0, 560, 1920, 520)
+    NewPoster(m.props, "goal", "pkg:/images/goal.png", 560, 380, 800, 336)
+    NewPoster(m.props, "spNet", "pkg:/images/sp_goal_bulge.png", 560, 380, 800, 333)
+    for each pose in ["ready", "dive_left", "dive_right", "catch"]
+        p = NewPoster(m.props, "spK_" + pose, "pkg:/images/sp_keeper_" + pose + ".png", 791, 450, 338, 300)
+        p.scaleRotateCenter = [169, 150]
+    end for
+    sh = NewPoster(m.props, "spShadow", "pkg:/images/sp_shadow.png", 0, 0, 110, 30)
+    for i = 1 to 3
+        t = NewPoster(m.props, "spTrail" + i.ToStr(), "pkg:/images/ball.png", 0, 0, 90, 90)
+        t.scaleRotateCenter = [45, 45]
+    end for
+    b = NewPoster(m.props, "ball", "pkg:/images/ball.png", 0, 0, 90, 90)
+    b.scaleRotateCenter = [45, 45]
+    for each pose in ["runup", "kick", "cheer"]
+        NewPoster(m.props, "spKid_" + pose, "pkg:/images/sp_kid_" + pose + ".png", 0, 0, 356, 367)
+    end for
+    m.kid.uri = "pkg:/images/sp_kid_ready.png"
+    m.kid.width = 356
+    m.kid.height = 367
+    m.kid.scaleRotateCenter = [178, 184]
+    PlayMusic("soccer")
+end sub
+
+sub ResetSoccerPilot()
+    m.kid.translation = [250, 660]
+    m.kid.opacity = 1
+    for each pose in ["runup", "kick", "cheer"]
+        SetOp("spKid_" + pose, 0)
+    end for
+    SetOp("spK_ready", 1)
+    for each pose in ["dive_left", "dive_right", "catch"]
+        SetOp("spK_" + pose, 0)
+    end for
+    SetT("spK_ready", 791, 450, 0)
+    SetOp("goal", 1)
+    SetOp("spNet", 0)
+    SetT("spCrowd", 0, 300, 0)
+    SetT("ball", 560, 930, 0)
+    n = m.top.findNode("ball")
+    if n <> invalid then n.scale = [1, 1]
+    SetOp("ball", 1)
+    SetT("spShadow", 550, 1000, 0)
+    SetOp("spShadow", 1)
+    for i = 1 to 3
+        SetOp("spTrail" + i.ToStr(), 0)
+    end for
+end sub
+
+sub SetOp(id as string, o as float)
+    n = m.top.findNode(id)
+    if n <> invalid then n.opacity = o
 end sub
 
 sub SetT(id as string, x as float, y as float, r as float)

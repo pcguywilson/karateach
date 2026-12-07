@@ -198,6 +198,10 @@ end sub
 sub PlayOops()
     StopAnims()
     ClearOverlay()
+    if m.curGame = "soccer" and IsTrue(m.pilot)
+        SoccerSavePilot()
+        return
+    end if
     if m.lastOops = invalid then m.lastOops = -1
     gag = Rnd(6) - 1
     if gag = m.lastOops then gag = (gag + 1 + Rnd(5) - 1) mod 6
@@ -336,6 +340,8 @@ sub PlayHit(g as string, kind as string, ok as integer, lay as string)
         BossHit()
     else if kind = "bossfall"
         BossFall()
+    else if g = "soccer" and IsTrue(m.pilot)
+        SoccerGoalPilot(ok)
     else if g = "soccer"
         SoccerGoal(ok)
     else if g = "baseball"
@@ -389,6 +395,82 @@ sub PlaceCheer()
     b = m.top.findNode("ovBurst")
     b.scaleRotateCenter = [260, 180]
     b.translation = [cx - 260, cy - 180]
+end sub
+
+' Soccer art pilot: run-up, kick, the ball flies with a trail, the penguin dives the
+' wrong way, the net bulges, the ball drops in, the kid jumps and the crowd bounces.
+sub SoccerGoalPilot(ok as integer)
+    if ok < 0 or ok > 3 then ok = 0
+    hits = [[920.0, 440.0], [690.0, 450.0], [1140.0, 450.0], [920.0, 556.0]]
+    ' Keeper dive: pose, where he lands, and his tilt.
+    dives = [["dive_right", [1130.0, 470.0]], ["dive_right", [1130.0, 480.0]], ["dive_left", [450.0, 480.0]], ["dive_left", [450.0, 470.0]]]
+    hit = hits[ok]
+    start = [560.0, 930.0]
+    apex = [(start[0] + hit[0]) / 2, hit[1] - 120.0]
+    SetText(Cheer(["GOAL!","SCORE!","WHAT A KICK!","IN THE NET!","GOOOAL!","TOP CORNER!","BACK OF THE NET!","UNSTOPPABLE!"]))
+    a = Anim(2.6)
+    ' The kid: run-up, kick, then a jump for joy.
+    K(a, "kid", "opacity", [0.0, 0.01], [1.0, 0.0])
+    K(a, "spKid_runup", "opacity", [0.0, 0.01, 0.3, 0.31], [0.0, 1.0, 1.0, 0.0])
+    K(a, "spKid_runup", "translation", [0.0, 0.3], [[170.0, 660.0], [300.0, 660.0]])
+    K(a, "spKid_kick", "opacity", [0.3, 0.31, 1.05, 1.06], [0.0, 1.0, 1.0, 0.0])
+    K(a, "spKid_kick", "translation", [0.3], [[320.0, 660.0]])
+    K(a, "spKid_cheer", "opacity", [1.05, 1.06], [0.0, 1.0])
+    K(a, "spKid_cheer", "translation", [1.05, 1.3, 1.55, 1.8, 2.05], [[320.0, 660.0], [320.0, 560.0], [320.0, 660.0], [320.0, 590.0], [320.0, 660.0]])
+    ' The ball: kicked at 0.35, a curving flight, into the net, drops inside.
+    path = [start, apex, hit, [hit[0], hit[1] + 12.0], [hit[0], 600.0]]
+    times = [0.35, 0.6, 0.85, 0.95, 1.3]
+    K(a, "ball", "translation", times, path)
+    K(a, "ball", "scale", [0.35, 0.85, 1.3], [[1.0, 1.0], [0.55, 0.55], [0.55, 0.55]])
+    K(a, "ball", "rotation", [0.35, 0.85, 1.3], [0.0, -12.0, -14.0])
+    ' A short fading trail behind the ball while it flies.
+    for i = 1 to 3
+        id = "spTrail" + i.ToStr()
+        lag = i * 0.045
+        K(a, id, "opacity", [0.35 + lag, 0.36 + lag, 0.85 + lag, 0.86 + lag], [0.0, 0.5 - i * 0.13, 0.5 - i * 0.13, 0.0])
+        K(a, id, "translation", [0.35 + lag, 0.6 + lag, 0.85 + lag], [start, apex, hit])
+        K(a, id, "scale", [0.35 + lag, 0.85 + lag], [[1.0 - i * 0.08, 1.0 - i * 0.08], [0.5, 0.5]])
+    end for
+    ' The ball's shadow slides toward the goal and shrinks, then goes.
+    K(a, "spShadow", "translation", [0.35, 0.85], [[550.0, 1000.0], [hit[0] - 5.0, 690.0]])
+    K(a, "spShadow", "scale", [0.35, 0.85], [[1.0, 1.0], [0.5, 0.5]])
+    K(a, "spShadow", "opacity", [0.35, 0.85, 0.9], [1.0, 0.6, 0.0])
+    ' The penguin dives the wrong way.
+    d = dives[ok]
+    K(a, "spK_ready", "opacity", [0.42, 0.43], [1.0, 0.0])
+    K(a, "spK_" + d[0], "opacity", [0.42, 0.43], [0.0, 1.0])
+    K(a, "spK_" + d[0], "translation", [0.42, 0.8, 1.4], [[791.0, 450.0], d[1], [d[1][0], 500.0]])
+    ' The net bulges where the ball hits, then settles.
+    K(a, "goal", "opacity", [0.85, 0.86, 1.4, 1.41], [1.0, 0.0, 0.0, 1.0])
+    K(a, "spNet", "opacity", [0.85, 0.86, 1.4, 1.41], [0.0, 1.0, 1.0, 0.0])
+    ' The crowd jumps.
+    K(a, "spCrowd", "translation", [0.9, 1.05, 1.2, 1.35, 1.5, 1.65], [[0.0, 300.0], [0.0, 276.0], [0.0, 300.0], [0.0, 280.0], [0.0, 300.0], [0.0, 290.0]])
+    PopText(a, 1.05, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("kick", 0.35)
+    PlaySfxAt("cheer", 0.9)
+end sub
+
+' Soccer art pilot miss: the kick goes straight to the penguin, who hugs the ball.
+sub SoccerSavePilot()
+    SetText(Cheer(["SAVED!", "BLOCKED!", "NOPE!", "GOT IT!"]))
+    a = Anim(1.6)
+    K(a, "kid", "opacity", [0.0, 0.01], [1.0, 0.0])
+    K(a, "spKid_kick", "opacity", [0.0, 0.01, 1.2, 1.21], [0.0, 1.0, 1.0, 0.0])
+    K(a, "spKid_kick", "translation", [0.0], [[320.0, 660.0]])
+    K(a, "kid", "opacity", [1.2, 1.21], [0.0, 1.0])
+    K(a, "ball", "translation", [0.05, 0.45], [[560.0, 930.0], [915.0, 560.0]])
+    K(a, "ball", "scale", [0.05, 0.45], [[1.0, 1.0], [0.6, 0.6]])
+    K(a, "ball", "opacity", [0.45, 0.46], [1.0, 0.0])
+    K(a, "spShadow", "opacity", [0.05, 0.4], [1.0, 0.0])
+    K(a, "spK_ready", "opacity", [0.45, 0.46], [1.0, 0.0])
+    K(a, "spK_catch", "opacity", [0.45, 0.46], [0.0, 1.0])
+    K(a, "spK_catch", "scale", [0.45, 0.55, 0.7], [[1.0, 1.0], [1.08, 0.92], [1.0, 1.0]])
+    PopText(a, 0.5, "")
+    PlaceCheer()
+    PlayAnim(a)
+    PlaySfxAt("kick", 0.05)
+    PlaySfxAt("bonk", 0.45)
 end sub
 
 sub SoccerGoal(ok as integer)
