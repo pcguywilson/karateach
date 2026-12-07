@@ -36,6 +36,7 @@ end function
 sub Dress(id as string, files as object, anchor as string)
     n = m.top.findNode(id)
     if n = invalid then return
+    if m.nlLift = invalid then m.nlLift = 0
     n.uri = ""
     n.removeChildrenIndex(n.getChildCount(), 0)
     if m.nlPoses = invalid then m.nlPoses = {}
@@ -50,7 +51,7 @@ sub Dress(id as string, files as object, anchor as string)
         if anchor = "center"
             p.translation = [(n.width - sz[0]) / 2, (n.height - sz[1]) / 2]
         else
-            p.translation = [(n.width - sz[0]) / 2, n.height - sz[1]]
+            p.translation = [(n.width - sz[0]) / 2, n.height - sz[1] - m.nlLift]
         end if
         if i > 0 then p.opacity = 0
         n.appendChild(p)
@@ -125,7 +126,9 @@ sub NLSetup(g as string)
     if g = "boss"
         m.bg.uri = NLUri("boss_boss_arena_back")
         NLFloor("boss_boss_arena_floor", 700)
-        cr = NLPoster("nlCrowd", "boss_minion_crowd", 0, 400)
+        ' A smaller row of cheering minions along the back of the floor.
+        cr = NLPoster("nlCrowd", "boss_minion_crowd", 0, 520)
+        cr.height = 200
         m.props.removeChild(cr)
         m.props.insertChild(cr, 1)
         Dress("sen", ["boss_grumbles_ready"], "feet")
@@ -197,7 +200,11 @@ sub NLSetup(g as string)
         end for
         kid = ["all_kid_ready", "boards_kid_chop", "boards_kid_board_kick", "boards_kid_ouch_hand", "all_kid_cheer"]
     end if
+    ' In Boards the kid stands between the boards, above the answer row.
+    m.nlLift = 0
+    if g = "boards" or g = "revenge" then m.nlLift = 190
     if g <> "kart" then Dress("kid", kid, "feet")
+    m.nlLift = 0
 end sub
 
 ' Before each question, after the normal props are put back.
