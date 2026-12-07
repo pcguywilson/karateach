@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { TERMS, BELTS } from "../js/terms.js";
-import { Picker, makeQuestion, poolsFor, sayFallback, starsFor, testProgress } from "../js/engine.js";
+import { Picker, makeQuestion, poolsFor, sayFallback, starsFor, testProgress, waysToMaster } from "../js/engine.js";
 import { matchesAnswer, parsePick } from "../js/voice.js";
 
 function seeded(seed = 1) {
@@ -104,9 +104,56 @@ test("stars and stripe progress", () => {
   assert.equal(starsFor(5, 7), 2);
   assert.equal(starsFor(3, 7), 1);
   assert.equal(starsFor(1, 7), 0);
+  // Two right answers the same way is not enough: every way must be right once.
   const mastery = {};
-  for (const term of poolsFor("bluestripe").main) mastery[term.id] = { right: 2, last: true };
+  for (const term of poolsFor("bluestripe").main) mastery[term.id] = { right: 2, last: true, ways: { "ko>en": { right: 2, wrong: 0 } } };
+  const someWays = testProgress("bluestripe", mastery).done;
+  assert.ok(someWays < 13);
+  for (const term of poolsFor("bluestripe").main) {
+    const ways = {};
+    for (const k of waysToMaster(term)) ways[k] = { right: 1, wrong: 0 };
+    mastery[term.id] = { right: 4, last: true, ways };
+  }
   assert.deepEqual(testProgress("bluestripe", mastery), { done: 13, total: 13 });
+  const t = poolsFor("bluestripe").main.find((x) => x.kind === "term");
+  mastery[t.id].last = false;
+  assert.equal(testProgress("bluestripe", mastery).done, 12);
+});
+
+test("a missed word comes back asked the same way", () => {
+  const rng = seeded(5);
+  const term = TERMS.find((x) => x.kind === "term" && x.ko && x.ja);
+  for (const way of ["ko>en", "en>ko", "ja>en", "en>ja"]) {
+    assert.equal(makeQuestion(term, "pick4", rng, {}, way).way, way);
+  }
+  assert.equal(makeQuestion(term, "say", rng, {}, "en>ja").way, "say-ja");
+  assert.equal(makeQuestion(term, "pick4", rng, {}, "say-ko").way, "ko>en");
+  const picker = new Picker("bluestripe", { rng });
+  picker.newGame();
+  const first = picker.next();
+  picker.missed(first, "en>ko");
+  let back = null;
+  for (let i = 0; i < 4 && !back; i++) {
+    const t = picker.next();
+    if (t.id === first.id && picker.forcedWay) back = picker.forcedWay;
+  }
+  assert.equal(back, "en>ko");
+});
+
+test("a small match board still shows four answers, and only its own words are asked", async () => {
+  const { makeMatchBoard, nextMatchQuestion } = await import("../js/engine.js");
+  const terms = TERMS.filter((x) => x.kind === "term").slice(0, 2);
+  const board = makeMatchBoard(terms, seeded(3));
+  assert.equal(board.items.length, 2);
+  assert.equal(new Set(board.english).size, 4);
+  let asked = 0;
+  for (let q = nextMatchQuestion(board); q; q = nextMatchQuestion(board)) {
+    asked++;
+    assert.equal(q.choices.length, 4);
+    assert.equal(q.choices[q.correct], q.answer);
+    board.matched.push(q.answer);
+  }
+  assert.equal(asked, 2);
 });
 
 test("match board: four different words, each matched once, matched spots get new wrong answers", async () => {

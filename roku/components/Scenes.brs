@@ -813,6 +813,11 @@ sub RenderVideo(x as object)
     ShowOnly("video")
     v = x.vid
     if v = invalid then return
+    ' Only the game's own clips play, never a video from anywhere else.
+    if Left(LCase(Txt(v.url)), Len(VideoHome())) <> VideoHome()
+        print "clip refused "; Txt(v.url)
+        return
+    end if
     id = Num(v.id, -1)
     if id = m.lastClip then return
     m.lastClip = id
@@ -855,6 +860,10 @@ sub RenderVideo(x as object)
     clip.control = "play"
     print "clip play "; content.url
 end sub
+
+function VideoHome() as string
+    return "https://pcguywilson.github.io/karateach/videos/"
+end function
 
 sub StopClip()
     if not IsTrue(m.clipOn) then return

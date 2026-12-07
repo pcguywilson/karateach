@@ -2,6 +2,7 @@
 // and sends never overlap, so the TV always ends on the latest state.
 
 export const RELAY_URL = "https://karateach.karateach.workers.dev";
+const SEND_TIMEOUT_MS = 6000;
 
 export class Link {
   constructor({ onStatus = () => {} } = {}) {
@@ -44,10 +45,12 @@ export class Link {
     const body = this.pending;
     this.pending = null;
     try {
+      // Give up after a few seconds so one stuck request can't hold up every later one.
       const res = await fetch(`${RELAY_URL}/rooms/${this.code}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        signal: typeof AbortSignal !== "undefined" && AbortSignal.timeout ? AbortSignal.timeout(SEND_TIMEOUT_MS) : undefined,
       });
       this.ok = res.ok || res.status === 409;
       if (!this.ok) this.onStatus(`TV link error ${res.status}`);

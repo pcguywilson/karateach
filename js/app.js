@@ -2,7 +2,7 @@
 // speech and profiles. The TV only draws the snapshot this file sends.
 
 import { BELTS, beltIndex } from "./terms.js";
-import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED, allWays, WAY_NAMES } from "./engine.js";
+import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED, allWays, WAY_NAMES, isMastered, waysToMaster } from "./engine.js";
 import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
 import { fetchPlayers, pushPlayer, deletePlayer as deleteSaved, mergePlayers, playerKey } from "./cloud.js";
@@ -250,6 +250,8 @@ function startSession() {
   S.session = {
     picker: new Picker(p.test, { missWeights: p.missWeights }),
     misses: [],
+    // The way each missed word was asked, so Revenge asks it the same way.
+    missWays: {},
     gamesPlayed: 0,
   };
 }
@@ -408,8 +410,10 @@ function nextQuestion() {
   if (sess.layout === "match") q = nextMatch(sess);
   else {
     const term = sess.list ? termById(sess.list[sess.qn - 1]) : S.session.picker.next();
+    // A missed word comes back asked the same way he missed it.
+    const force = sess.list ? (S.session.missWays || {})[term.id] : S.session.picker.forcedWay;
     const m = player().mastery[term.id];
-    q = makeQuestion(term, pickLayout(sess), Math.random, (m && m.ways) || {});
+    q = makeQuestion(term, pickLayout(sess), Math.random, (m && m.ways) || {}, force || null);
   }
   q.tries = 0;
   if (q.kind === "say" && store.mode === "tap") q = sayFallback(q);
@@ -433,7 +437,10 @@ function nextMatch(sess) {
   if (!q) {
     const terms = [];
     const words = new Set();
-    for (let i = 0; i < 40 && words.size < 4; i++) {
+    // The last board holds only as many words as there are questions left, so every
+    // word on it gets asked.
+    const size = Math.max(1, Math.min(4, sess.qt - sess.qn + 1));
+    for (let i = 0; i < 40 && words.size < size; i++) {
       const t = S.session.picker.next();
       if (t.kind !== "term" || words.has(t.en)) continue;
       words.add(t.en);
@@ -601,7 +608,9 @@ function record(term, right, way) {
 // ----- funny reaction clips (videos/react, listed in index.json) -----
 // After some answers the TV plays a few-second clip that fits the game: a dodge
 // or a goal after a right answer, a bonk or a pratfall after a wrong one.
-const REACT_CHANCE = 0.4;
+// Right answers get a clip now and then; a miss shows the answer first and only
+// rarely a clip after it.
+const REACT_CHANCE = { right: 0.25, wrong: 0.12 };
 let reactions = {};
 const lastReact = {};
 fetch("videos/react/index.json", { cache: "no-cache" })
@@ -613,7 +622,7 @@ function maybeReact(game, kind, then) {
   // The Revenge round happens in the dojo, so it borrows the board-breaking clips.
   if (game === "revenge") game = "boards";
   const list = (reactions[game] && reactions[game][kind]) || [];
-  if (!list.length || Math.random() >= REACT_CHANCE) return then();
+  if (!list.length || Math.random() >= (REACT_CHANCE[kind] || 0)) return then();
   const key = `${game}-${kind}`;
   const pool = list.length > 1 ? list.filter((c) => c.file !== lastReact[key]) : list;
   const clip = pool[Math.floor(Math.random() * pool.length)];
@@ -658,7 +667,8 @@ function judge(right, pick) {
     sess.streak = 0;
     sess.missedHere += 1;
     if (!S.session.misses.includes(q.termId)) S.session.misses.push(q.termId);
-    if (sess.game !== "revenge") S.session.picker.missed(termById(q.termId));
+    if (q.way) (S.session.missWays || (S.session.missWays = {}))[q.termId] = q.way;
+    if (sess.game !== "revenge") S.session.picker.missed(termById(q.termId), q.way || null);
     // The hero cutscene is a treat: at most once a game, the rest are a quick "Oops".
     const big = !sess.heroShown && Math.random() < (sess.missedHere >= 2 ? 0.5 : 0.2);
     if (big) sess.heroShown = true;
@@ -667,7 +677,7 @@ function judge(right, pick) {
     render();
     tvQuestion();
     later((big ? MISS_MS : OOPS_MS) + speed().linger / 2, () => {
-      if (S.q === q && S.phase === "result") maybeReact(sess.game, "wrong", reveal);
+      if (S.q === q && S.phase === "result") reveal();
     });
   }
 }
@@ -686,7 +696,7 @@ function reveal() {
   speak(parts).then(() => {
     if (S.phase !== "reveal" || S.q !== q) return;
     later(speed().reveal, () => {
-      if (S.phase === "reveal" && S.q === q) nextQuestion();
+      if (S.phase === "reveal" && S.q === q) maybeReact(S.sess.game, "wrong", nextQuestion);
     });
   });
 }
@@ -1033,7 +1043,8 @@ function wordsScreen() {
   const rows = main
     .map((term) => {
       const m = mastery[term.id] || { right: 0, wrong: 0, last: null, ways: {} };
-      const mastered = m.right >= 2 && m.last === true;
+      const mastered = isMastered(term, mastery[term.id]);
+      const need = new Set(waysToMaster(term));
       const name =
         term.kind === "fact"
           ? `<div><b>${esc(term.q)}</b><small>${esc(term.a)}</small></div>`
@@ -1042,7 +1053,8 @@ function wordsScreen() {
         .map((w) => {
           const r = (m.ways || {})[w.key];
           const cls = !r ? "none" : r.wrong > r.right ? "bad" : r.right > 0 ? "good" : "none";
-          return `<span class="way ${cls}">${WAY_NAMES[w.key]} <i>${r ? `✓${r.right} ✗${r.wrong}` : "not yet"}</i></span>`;
+          const star = need.has(w.key) ? "•" : "";
+          return `<span class="way ${cls}">${star}${WAY_NAMES[w.key]} <i>${r ? `✓${r.right} ✗${r.wrong}` : "not yet"}</i></span>`;
         })
         .join("");
       return `<div class="word ${mastered ? "done" : ""}">
@@ -1055,7 +1067,7 @@ function wordsScreen() {
     <h2>Words and scores</h2>
     <div class="chips">${tabs}</div>
     <p class="center">${p ? esc(p.name) + " · " : ""}${prog.done}/${prog.total} mastered</p>
-    <p class="hint">These are the new words for this test. A word is mastered (⭐) after 2 right answers with the latest one right. Each line under a word is one way of asking it; the game asks the least practised way first. About 1 in 4 questions also reviews the ${review.length} words from earlier belts.</p>
+    <p class="hint">These are the new words for this test. A word is mastered (⭐) once every way marked • has been answered right and the latest answer was right. Each line under a word is one way of asking it; the game asks the least practised way first, and a missed word comes back asked the same way. About 1 in 4 questions also reviews the ${review.length} words from earlier belts.</p>
     ${rows}
     <button class="big go" data-act="closeWords">Back</button>`;
 }

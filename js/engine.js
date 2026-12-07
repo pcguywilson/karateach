@@ -43,6 +43,8 @@ export class Picker {
     this.returning = [];
     this.returned = {};
     this.recent = [];
+    // The way the last word from next() must be asked (a missed word coming back), or null.
+    this.forcedWay = null;
   }
 
   // A new game: missed words may come back again.
@@ -73,21 +75,29 @@ export class Picker {
     let term;
     if (dueIdx >= 0) {
       term = termById(this.returning[dueIdx].id);
+      this.forcedWay = this.returning[dueIdx].way || null;
       this.returning.splice(dueIdx, 1);
+      return this.track(term);
     } else {
       const useReview = this.pools.review.length > 0 && (this.pools.main.length === 0 || this.rng() >= MAIN_SHARE);
       term = this.draw(useReview ? "review" : "main");
     }
+    this.forcedWay = null;
+    return this.track(term);
+  }
+
+  track(term) {
     this.recent.push(term.id);
     if (this.recent.length > 3) this.recent.shift();
     return term;
   }
 
-  missed(term) {
+  // A missed word comes back a little later, asked the same way he missed it.
+  missed(term, way = null) {
     if (this.returning.some((r) => r.id === term.id)) return;
     if ((this.returned[term.id] || 0) >= MAX_RETURNS) return;
     this.returned[term.id] = (this.returned[term.id] || 0) + 1;
-    this.returning.push({ id: term.id, due: 2 + Math.floor(this.rng() * 2) });
+    this.returning.push({ id: term.id, due: 2 + Math.floor(this.rng() * 2), way });
   }
 }
 
@@ -127,7 +137,7 @@ function distractTerms(term, lang, count, rng) {
 
 // layout: "pick4", "pick2" or "say".
 // Returns { termId, kind, prompt, sub, lang, answer, accept, choices, correct, speak }
-export function makeQuestion(term, layout, rng = Math.random, ways = {}) {
+export function makeQuestion(term, layout, rng = Math.random, ways = {}, force = null) {
   const n = layout === "pick4" ? 4 : 2;
   if (term.kind === "fact") {
     const base = {
@@ -145,7 +155,7 @@ export function makeQuestion(term, layout, rng = Math.random, ways = {}) {
     return { ...base, kind: "pick", sub: "Pick the answer", choices, correct: choices.indexOf(term.a) };
   }
 
-  const way = pickWay(term, layout, ways, rng);
+  const way = pickWay(term, layout, ways, rng, force);
   const lang = way.lang;
   const foreign = term[lang];
   const speak = { text: foreign, lang, en: term.en };
@@ -233,8 +243,17 @@ export function allWays(term) {
 // The least practised way first: a way never asked comes before one he missed,
 // and a missed way comes before one he already knows.
 // ways: the word's record, { "ko>en": { right, wrong }, ... }.
-export function pickWay(term, layout, ways = {}, rng = Math.random) {
+// force: a way that must be used (a missed word asked again the same way). When the
+// layout can't ask it that way (saying versus picking), the nearest way is used.
+export function pickWay(term, layout, ways = {}, rng = Math.random, force = null) {
   const options = waysFor(term, layout);
+  if (force) {
+    const exact = options.find((w) => w.key === force);
+    if (exact) return exact;
+    const lang = (force.match(/ko|ja/) || [])[0];
+    const near = options.find((w) => w.lang === lang && (layout === "say" || w.dir === "toEn"));
+    if (near) return near;
+  }
   const score = (w) => {
     const r = ways[w.key] || { right: 0, wrong: 0 };
     return r.right + r.wrong * 0.6 + rng() * 0.5;
@@ -271,15 +290,28 @@ export function starsFor(right, total) {
   return 0;
 }
 
-// Stripe is earned when every term of the test has been answered right at least twice
-// and the latest answer to each was right.
+// The ways a word must be answered right before it counts as mastered: both
+// directions in each of its languages (Korean to English, English to Korean, and the
+// same for Japanese). Saying it out loud is practised too but not required, since tap
+// mode never asks it.
+export function waysToMaster(term) {
+  return term.kind === "fact" ? [] : waysFor(term, "pick4").map((w) => w.key);
+}
+
+// A word is mastered when every way of asking it has been answered right at least
+// once, and the latest answer was right. A fact needs two right answers.
+export function isMastered(term, m) {
+  if (!m || m.last !== true) return false;
+  if (term.kind === "fact") return m.right >= 2;
+  const ways = m.ways || {};
+  return waysToMaster(term).every((k) => ways[k] && ways[k].right > 0);
+}
+
+// Stripe is earned when every term of the test is mastered.
 export function testProgress(testId, mastery) {
   const { main } = poolsFor(testId);
   let done = 0;
-  for (const term of main) {
-    const m = mastery[term.id];
-    if (m && m.right >= 2 && m.last === true) done++;
-  }
+  for (const term of main) if (isMastered(term, mastery[term.id])) done++;
   return { done, total: main.length };
 }
 
@@ -294,7 +326,16 @@ export function makeMatchBoard(terms, rng = Math.random) {
     items.push({ term, lang: pickOne(langsOf(term), rng) });
     if (items.length === 4) break;
   }
-  return { items, english: shuffle(items.map((x) => x.term.en), rng), matched: [], decoys: {}, queue: shuffle(items.slice(), rng), rng };
+  // A smaller board (the last one in a game) still shows four answers: the rest are
+  // wrong answers that are never asked.
+  const english = items.map((x) => x.term.en);
+  if (items.length) {
+    for (const w of distractTerms(items[0].term, "en", 12, rng)) {
+      if (english.length >= 4) break;
+      if (!english.includes(w)) english.push(w);
+    }
+  }
+  return { items, english: shuffle(english, rng), matched: [], decoys: {}, queue: shuffle(items.slice(), rng), rng };
 }
 
 // A matched word's spot gets a new wrong answer, so the last word on the board is
