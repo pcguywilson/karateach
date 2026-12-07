@@ -1,4 +1,4 @@
-' ---------- the new look for every game (the phone's art test switch) ----------
+' ---------- the new look for every game (the default; the phone can switch back to the old art) ----------
 ' Soccer has its own pilot (SetupSoccerPilot in MainScene.brs). For the other games
 ' the normal game is built first, then its pictures are swapped for the new ones:
 ' a layered background, and characters with several poses that swap mid-move. The
@@ -155,6 +155,9 @@ sub NLSetup(g as string)
         hoop.width = sz[0]
         hoop.height = sz[1]
         hoop.translation = [1550 - sz[0] * 0.45, 515 - sz[1] * 0.23]
+        ' The net flicks up as the ball drops through (right edges lined up).
+        sw = NLSize("basketball_hoop_swish")
+        NLPoster("nlSwish", "basketball_hoop_swish", hoop.translation[0] + sz[0] - sw[0], hoop.translation[1] + sz[1] - sw[1])
         NLPoster("nlBlock", "basketball_minion_hoops_block", 1390, 1100)
         kid = ["basketball_kid_hoops_ready", "basketball_kid_hoops_shoot", "all_kid_cheer"]
     else if g = "kart"
@@ -224,6 +227,7 @@ sub NLReset(g as string)
         SetT("nlPeek", 1920, 420, 0)
     else if g = "basketball"
         SetOp("bball", 0)
+        SetOp("nlSwish", 0)
         SetT("nlBlock", 1390, 1100, 0)
     else if g = "boards" or g = "revenge"
         for side = 0 to 1
@@ -249,6 +253,8 @@ sub NLHit(g as string, kind as string, ok as integer)
     else if g = "basketball"
         Poses(a, "kid", [[0.18, "basketball_kid_hoops_shoot"], [1.0, "all_kid_cheer"]])
         K(a, "bball", "opacity", [0.19, 0.2], [0.0, 1.0])
+        K(a, "hoop", "opacity", [0.9, 0.91, 1.5, 1.51], [1.0, 0.0, 0.0, 1.0])
+        K(a, "nlSwish", "opacity", [0.9, 0.91, 1.5, 1.51], [0.0, 1.0, 1.0, 0.0])
     else if g = "kart"
         Poses(a, "kart", [[0.25, "kart_kart_kid_boost"], [1.6, "kart_kart_kid"]])
         Poses(a, "rival", [[0.6, "kart_kart_minion_spin"], [1.25, "kart_kart_minion"]])

@@ -168,7 +168,7 @@ function hud() {
     hpMax: BOSS_HP,
     mic: !!S.listening,
     music: store.music !== false,
-    art: store.soccerPilot ? "pilot" : "",
+    art: store.oldArt ? "old" : "",
   };
 }
 
@@ -1016,7 +1016,7 @@ function render() {
         .join("")}</div>
       <label class="check"><input type="checkbox" id="unlockAll" ${store.unlockAll ? "checked" : ""}> Unlock every built game</label>
       <label class="check"><input type="checkbox" id="musicOn" ${store.music !== false ? "checked" : ""}> Music on the TV</label>
-      <label class="check"><input type="checkbox" id="soccerPilot" ${store.soccerPilot ? "checked" : ""}> Try the new game art (test)</label>
+      <label class="check"><input type="checkbox" id="oldArt" ${store.oldArt ? "checked" : ""}> Use the old game art (backup)</label>
       <label>Voice plays on</label>
       <div class="speeds two">${[["tv", "📺 TV"], ["phone", "📱 Phone"]]
         .map(([id, l]) => `<button class="big ${(store.soundOn || "tv") === id ? "sel" : ""}" data-act="soundOn" data-id="${id}">${l}</button>`)
@@ -1080,8 +1080,8 @@ function keepChecks() {
   const mu = document.querySelector("#musicOn");
   if (u) store.unlockAll = u.checked;
   if (mu) store.music = mu.checked;
-  const sp = document.querySelector("#soccerPilot");
-  if (sp) store.soccerPilot = sp.checked;
+  const oa = document.querySelector("#oldArt");
+  if (oa) store.oldArt = oa.checked;
 }
 
 // Plays the same word three ways and reports what the phone did, to find why there is no sound.
@@ -1234,7 +1234,7 @@ function onAct(act, el) {
     case "closeSettings":
       store.unlockAll = document.querySelector("#unlockAll").checked;
       store.music = document.querySelector("#musicOn").checked;
-      store.soccerPilot = document.querySelector("#soccerPilot").checked;
+      store.oldArt = document.querySelector("#oldArt").checked;
       save();
       S.screen = player() ? "games" : "players";
       return render();

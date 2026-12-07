@@ -1,6 +1,6 @@
 // Readies the new-look game pictures for the TV (the art test switch).
 // Reads art/<game>-raw (pictures on plain bright green, made from
-// docs prompts), cuts the green out, crops each picture to what is in it and scales
+// the art prompt files), cuts the green out, crops each picture to what is in it and scales
 // it, then writes roku/images/nl/<game>_<name>.png and roku/images/nl/sizes.json.
 // One scale for each character, so a character is the same size in every pose and
 // every game. Run: node roku-tools/prep-game-art.mjs
@@ -175,7 +175,7 @@ fit("ninja", "minion-ninja-peek", 260, 300);
 // Basketball
 back("basketball", "gym-back", 1920, 1080);
 back("basketball", "gym-floor", 1920, 540);
-fit("basketball", "hoop", 320, 440);
+family("basketball", ["hoop", "hoop-swish"], 320, 440);
 fit("basketball", "minion-hoops-block", 330, 330);
 // Kart
 back("kart", "track-back", 1920, 1080);

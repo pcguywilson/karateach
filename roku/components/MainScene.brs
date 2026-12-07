@@ -351,7 +351,8 @@ sub RenderHud(x as object)
     belt = Txt(h.belt)
     if belt = "" then belt = "green"
     uri = "pkg:/images/kid_" + belt + ".png"
-    m.pilotWanted = (Txt(h.art) = "pilot")
+    ' The new art is the default; the phone can switch back to the old art.
+    m.pilotWanted = (Txt(h.art) <> "old")
     m.kidUri = uri
     ' The soccer art pilot draws its own kid.
     if not IsTrue(m.pilot) and m.kid.uri <> uri then m.kid.uri = uri
@@ -392,7 +393,7 @@ end sub
 ' ---------- question ----------
 
 sub SetupGame(g as string)
-    wantPilot = IsTrue(m.pilotWanted) and (g = "soccer" or NLHas(g))
+    wantPilot = (m.pilotWanted = invalid or IsTrue(m.pilotWanted)) and (g = "soccer" or NLHas(g))
     if g = m.curGame and wantPilot = IsTrue(m.pilot) then return
     m.curGame = g
     m.pilot = wantPilot
@@ -550,7 +551,7 @@ sub ResetProps()
     if IsTrue(m.pilot) and g <> "soccer" then NLReset(g)
 end sub
 
-' ---------- soccer art pilot (switched on from the phone's grown-up settings) ----------
+' ---------- new soccer art (the default; the phone can switch back to the old art) ----------
 ' Layered stadium, a kid and a penguin keeper with several poses each, a bulging net.
 
 sub SetupSoccerPilot()
