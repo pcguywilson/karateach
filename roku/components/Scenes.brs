@@ -127,10 +127,12 @@ sub BuildOverlay()
         ang = i * 3.14159 / 6
         m.popLabels.push(PopLabel(tx, Int(8 * Cos(ang)), Int(8 * Sin(ang)), "0x14213DFF", font))
     end for
-    m.popLabels.push(PopLabel(tx, 0, 0, "0xFFD23FFF", font))
+    fg = PopLabel(tx, 0, 0, "0xFFD23FFF", font)
+    fg.id = "ovTextFg"
+    m.popLabels.push(fg)
     ' A light top half on the word, like a shine.
     shine = CreateObject("roSGNode", "Group")
-    shine.clippingRect = [0, 0, 1920, 96]
+    shine.clippingRect = [0, -60, 1920, 156]
     tx.appendChild(shine)
     m.popLabels.push(PopLabel(shine, 0, 0, "0xFFF3B0FF", font))
     ' Kept so older calls that move the shadow still find a node.
@@ -187,9 +189,11 @@ end sub
 
 function PopLabel(parent as object, x as integer, y as integer, color as string, font as object) as object
     l = CreateObject("roSGNode", "Label")
-    l.translation = [x, y]
+    ' Taller than the 200 the word is centred in: a Label draws nothing when the
+    ' font's line is taller than the box.
+    l.translation = [x, y - 60]
     l.width = 1920
-    l.height = 200
+    l.height = 320
     l.font = font
     l.color = color
     l.horizAlign = "center"
@@ -198,12 +202,10 @@ function PopLabel(parent as object, x as integer, y as integer, color as string,
     return l
 end function
 
-' A chunky display font when the package has one, else the bold system font.
+' The chunky comic font for pop-up words (Luckiest Guy, Apache 2.0, see fonts/LICENSE.txt).
 function PopFont(size as integer) as object
     f = CreateObject("roSGNode", "Font")
-    f.uri = "font:BoldSystemFontFile"
-    fs = CreateObject("roFileSystem")
-    if fs.Exists("pkg:/fonts/pop.ttf") then f.uri = "pkg:/fonts/pop.ttf"
+    f.uri = "pkg:/fonts/pop.ttf"
     f.size = size
     return f
 end function

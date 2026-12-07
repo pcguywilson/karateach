@@ -19,7 +19,7 @@ if (fs.existsSync(zipPath)) fs.unlinkSync(zipPath);
 
 // The voice clips ride in the package too (pkg:/audio/...), so the TV plays them
 // without fetching anything.
-const tar = spawnSync(path.join(process.env.SystemRoot || "C:\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", zipPath, "--exclude", "*.csv", "--exclude", "*.md", "-C", channelDir, ...["manifest", "source", "components", "images", "sounds"].filter((p) => fs.existsSync(path.join(channelDir, p))), "-C", repoRoot, "audio"], {
+const tar = spawnSync(path.join(process.env.SystemRoot || "C:\Windows", "System32", "tar.exe"), ["-a", "-c", "-f", zipPath, "--exclude", "*.csv", "--exclude", "*.md", "-C", channelDir, ...["manifest", "source", "components", "images", "sounds", "fonts"].filter((p) => fs.existsSync(path.join(channelDir, p))), "-C", repoRoot, "audio"], {
   stdio: "inherit",
   windowsHide: true,
 });
