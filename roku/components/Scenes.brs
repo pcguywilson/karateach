@@ -112,10 +112,38 @@ sub BuildOverlay()
     m.top.findNode("gFish").scaleRotateCenter = [300, 80]
     m.kickKid = NewPoster(o, "kickKid", "pkg:/images/kid_green.png", -400, 500, 300, 420)
     NewPoster(o, "ovBurst", "pkg:/images/burst_y.png", 700, 240, 520, 360)
-    sh = NewLabel(o, "ovTextSh", 8, 418, 1920, 200, 150, "0x14213DFF", true)
-    sh.scaleRotateCenter = [960, 100]
-    tx = NewLabel(o, "ovText", 0, 410, 1920, 200, 150, "0xFFD23FFF", true)
+    ' The pop-up word: a group holding a drop shadow, a thick dark outline (the word
+    ' drawn 12 times around the edge) and the bright word on top. It moves and scales
+    ' as one piece.
+    tx = CreateObject("roSGNode", "Group")
+    tx.id = "ovText"
+    tx.translation = [0, 410]
     tx.scaleRotateCenter = [960, 100]
+    o.appendChild(tx)
+    m.popLabels = []
+    font = PopFont(150)
+    m.popLabels.push(PopLabel(tx, 0, 16, "0x0B1530AA", font))
+    for i = 0 to 11
+        ang = i * 3.14159 / 6
+        m.popLabels.push(PopLabel(tx, Int(8 * Cos(ang)), Int(8 * Sin(ang)), "0x14213DFF", font))
+    end for
+    m.popLabels.push(PopLabel(tx, 0, 0, "0xFFD23FFF", font))
+    ' A light top half on the word, like a shine.
+    shine = CreateObject("roSGNode", "Group")
+    shine.clippingRect = [0, 0, 1920, 96]
+    tx.appendChild(shine)
+    m.popLabels.push(PopLabel(shine, 0, 0, "0xFFF3B0FF", font))
+    ' Kept so older calls that move the shadow still find a node.
+    sh = CreateObject("roSGNode", "Group")
+    sh.id = "ovTextSh"
+    o.appendChild(sh)
+    ' Measures a word's width so long ones can be shrunk to fit on screen.
+    m.popMeasure = CreateObject("roSGNode", "Label")
+    m.popMeasure.font = font
+    m.popMeasure.visible = false
+    o.appendChild(m.popMeasure)
+    m.popFit = 1.0
+    m.popW = 0
     m.sfxTimers = []
     ClearOverlay()
 end sub
@@ -125,7 +153,6 @@ sub ClearOverlay()
         child.opacity = 0
     end for
     m.top.findNode("ovText").translation = [0, 410]
-    m.top.findNode("ovTextSh").translation = [8, 418]
     m.top.findNode("rig").translation = [800, -60]
 end sub
 
@@ -146,16 +173,47 @@ function FindIdx(pool as object, v as string) as integer
 end function
 
 sub SetText(t as string)
-    m.top.findNode("ovText").text = t
-    m.top.findNode("ovTextSh").text = t
+    for each l in m.popLabels
+        l.text = t
+    end for
+    ' Shrink a long word so it fits, with a margin, at its settled size (0.85).
+    m.popMeasure.text = t
+    w = m.popMeasure.boundingRect().width
+    if w <= 0 then w = Len(t) * 95
+    m.popW = w
+    m.popFit = 1.0
+    if w * 0.85 > 1760 then m.popFit = 1760 / (w * 0.85)
 end sub
+
+function PopLabel(parent as object, x as integer, y as integer, color as string, font as object) as object
+    l = CreateObject("roSGNode", "Label")
+    l.translation = [x, y]
+    l.width = 1920
+    l.height = 200
+    l.font = font
+    l.color = color
+    l.horizAlign = "center"
+    l.vertAlign = "center"
+    parent.appendChild(l)
+    return l
+end function
+
+' A chunky display font when the package has one, else the bold system font.
+function PopFont(size as integer) as object
+    f = CreateObject("roSGNode", "Font")
+    f.uri = "font:BoldSystemFontFile"
+    fs = CreateObject("roFileSystem")
+    if fs.Exists("pkg:/fonts/pop.ttf") then f.uri = "pkg:/fonts/pop.ttf"
+    f.size = size
+    return f
+end function
 
 ' Big word that pops in at time t0 and stays.
 sub PopText(a as object, t0 as float, burst as string)
     K(a, "ovText", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
     K(a, "ovTextSh", "opacity", [t0, t0 + 0.01], [0.0, 1.0])
-    K(a, "ovText", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.1, 1.1], [0.85, 0.85]])
-    K(a, "ovTextSh", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2, 0.2], [1.1, 1.1], [0.85, 0.85]])
+    f = m.popFit
+    K(a, "ovText", "scale", [t0, t0 + 0.18, t0 + 0.32], [[0.2 * f, 0.2 * f], [1.1 * f, 1.1 * f], [0.85 * f, 0.85 * f]])
     if burst <> ""
         b = m.top.findNode("ovBurst")
         b.uri = "pkg:/images/" + burst + ".png"
@@ -185,7 +243,6 @@ sub PlayMiss(spot as integer)
     K(a, land, "opacity", [1.98, 2.0], [0.0, 1.0])
     K(a, land, "scale", [1.98, 2.1, 2.25], [[1.3, 0.6], [0.85, 1.2], [1.0, 1.0]])
     m.top.findNode("ovText").translation = [0, 200]
-    m.top.findNode("ovTextSh").translation = [8, 208]
     PopText(a, 2.0, "")
     PlayAnim(a)
     PlaySfxAt("whoosh", 0.0)
@@ -391,8 +448,12 @@ sub PlaceCheer()
     spot = CheerSpot()
     cx = spot[0]
     cy = spot[1]
+    ' Keep the whole word on screen at its settled size.
+    half = m.popW * 0.85 * m.popFit / 2 + 30
+    if half > 960 then half = 960
+    if cx < half then cx = half
+    if cx > 1920 - half then cx = 1920 - half
     m.top.findNode("ovText").translation = [cx - 960, cy - 100]
-    m.top.findNode("ovTextSh").translation = [cx - 952, cy - 92]
     b = m.top.findNode("ovBurst")
     b.scaleRotateCenter = [260, 180]
     b.translation = [cx - 260, cy - 180]
