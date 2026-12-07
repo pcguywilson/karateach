@@ -11,6 +11,7 @@ export class Ear {
     this.onHeard = null; // (texts[], isFinal) => void
     this.onState = null; // (listening:boolean) => void
     this.restartTimer = null;
+    this.dying = null; // a stopped session that has not ended yet
     this.onDenied = null; // () => void, when the mic is not allowed
   }
 
@@ -20,20 +21,33 @@ export class Ear {
     this.spin();
   }
 
+  // Starts one recognition session. The browser allows only one at a time, and one
+  // that was just stopped takes a moment to end: starting again before it has ended
+  // fails, which used to leave the mic off (as when a spoken word switches to the
+  // multiple-choice question). So wait for the old one to end, and retry a failed start.
   spin() {
     if (!Rec || !this.want || this.rec) return;
+    if (this.dying) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = setTimeout(() => {
+        this.dying = null;
+        this.spin();
+      }, 1000);
+      return;
+    }
     const rec = new Rec();
     rec.lang = "en-US";
     rec.interimResults = true;
     rec.continuous = false;
     rec.maxAlternatives = 5;
     rec.onresult = (e) => {
+      if (this.rec !== rec) return;
       const res = e.results[e.results.length - 1];
       const texts = [];
       for (let i = 0; i < res.length; i++) texts.push(res[i].transcript);
       if (this.onHeard && this.want) this.onHeard(texts, res.isFinal);
     };
-    rec.onstart = () => this.onState && this.onState(true);
+    rec.onstart = () => this.rec === rec && this.onState && this.onState(true);
     rec.onerror = (e) => {
       // Mic blocked: stop asking again and again, and let the page fall back to Tap.
       if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
@@ -42,9 +56,12 @@ export class Ear {
       }
     };
     rec.onend = () => {
-      this.rec = null;
-      this.onState && this.onState(false);
-      if (this.want) {
+      if (this.dying === rec) this.dying = null;
+      if (this.rec === rec) {
+        this.rec = null;
+        this.onState && this.onState(false);
+      }
+      if (this.want && !this.rec) {
         clearTimeout(this.restartTimer);
         this.restartTimer = setTimeout(() => this.spin(), 150);
       }
@@ -54,6 +71,8 @@ export class Ear {
       rec.start();
     } catch {
       this.rec = null;
+      clearTimeout(this.restartTimer);
+      this.restartTimer = setTimeout(() => this.spin(), 400);
     }
   }
 
@@ -62,10 +81,15 @@ export class Ear {
     this.onHeard = null;
     clearTimeout(this.restartTimer);
     if (this.rec) {
-      try {
-        this.rec.abort();
-      } catch {}
+      const rec = this.rec;
       this.rec = null;
+      this.dying = rec;
+      this.onState && this.onState(false);
+      try {
+        rec.abort();
+      } catch {
+        this.dying = null;
+      }
     }
   }
 }
