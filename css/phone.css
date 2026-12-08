@@ -72,7 +72,7 @@ button.link { font: inherit; border: 0; background: none; color: var(--sun); tex
 }
 #mic.on { background: var(--red); animation: pulse 1s infinite; }
 @keyframes pulse { 50% { transform: scale(1.08); } }
-#heard { text-align: center; color: #fff; min-height: 1.6em; font-size: 1.2rem; }
+#heard { text-align: center; color: #fff; min-height: 1.4em; font-size: 2.4rem; font-weight: 800; line-height: 1.2; margin: 18px 8px 0; overflow-wrap: anywhere; }
 .say { text-align: center; color: #fff; font-size: 1.4rem; padding: 8px; }
 .say b { color: var(--sun); }
 .tiles { display: grid; gap: 12px; }
