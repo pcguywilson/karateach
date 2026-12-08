@@ -362,7 +362,7 @@ function getReady(then) {
   ear.stop();
   S.listening = false;
   S.phase = "ready";
-  tv({ s: "intro", g: sess.game, t: sess.title, how: "Get ready!" });
+  tv({ s: "intro", g: sess.game, t: sess.title, how: "Next question coming up!" });
   render();
   later(2500, () => {
     if (S.sess === sess && S.phase === "ready") then();

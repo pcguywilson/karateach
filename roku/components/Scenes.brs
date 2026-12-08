@@ -441,6 +441,7 @@ function CheerSpot() as object
     if g = "ninja" then return [1200, 430]
     if g = "basketball" then return [1150, 420]
     if g = "kart" then return [960, 600]
+    if g = "baseball" and IsTrue(m.pilot) then return [960, 600]
     if g = "boss" then return [800, 400]
     if g = "dodgeball" or g = "sumo" or g = "boards" or g = "revenge" then return [960, 560]
     if lay = "pick4" then return [1400, 420]
@@ -567,12 +568,13 @@ end sub
 
 sub BoardBreak(side as integer)
     if side < 0 then side = 0
-    side = side mod 2
-    bx = 360.0 + side * 900
+    side = side mod 4
+    bx = BoardX(side) * 1.0
     s = side.ToStr()
-    kx = bx + 280
+    ' He jumps beside the board, on the side toward the middle of the screen.
+    kx = bx + 260
     lean = -0.35
-    if side = 1
+    if side >= 2
         kx = bx - 260
         lean = 0.35
     end if
@@ -596,8 +598,15 @@ end sub
 sub HomeRun()
     SetText(Cheer(["HOME RUN!","OUT OF HERE!","BIG HIT!","GONE!","GRAND SLAM!","CRUSHED IT!","BYE BYE BALL!","DINGER!"]))
     a = Anim(2.2)
+    ' Where the pitch leaves the pitcher and where the bat meets it.
+    rel = [1390.0, 560.0]
+    hit = [860.0, 690.0]
+    if IsTrue(m.pilot)
+        rel = [1540.0, 640.0]
+        hit = [500.0, 720.0]
+    end if
     K(a, "bb", "opacity", [0.0, 0.01], [0.0, 1.0])
-    K(a, "bb", "translation", [0.0, 0.5, 1.4], [[1390.0, 560.0], [860.0, 690.0], [120.0, -160.0]])
+    K(a, "bb", "translation", [0.0, 0.5, 1.4], [rel, hit, [120.0, -160.0]])
     K(a, "bb", "scale", [0.5, 1.4], [[1.0, 1.0], [0.35, 0.35]])
     K(a, "bat", "rotation", [0.0, 0.42, 0.58, 0.9], [1.0, 1.0, -1.4, -1.7])
     K(a, "kid", "rotation", [0.4, 0.6, 1.0], [0.0, 0.18, 0.0])

@@ -192,7 +192,7 @@ sub NLSetup(g as string)
         m.bg.uri = NLUri("boards_dojo_back")
         NLFloor("boards_dojo_floor", 640)
         HideUri("holder.png")
-        for side = 0 to 1
+        for side = 0 to 3
             s = side.ToStr()
             Dress("board" + s, ["boards_board_whole"], "feet")
             m.top.findNode("boardA" + s).uri = ""
@@ -218,7 +218,12 @@ sub NLReset(g as string)
         end for
     end if
     m.kid.scale = [1, 1]
-    if g = "boss"
+    if g = "baseball"
+        ' The batter at home plate on the left, the pitcher far out on the right.
+        m.kid.translation = [190, 560]
+        SetT("pitcher", 1560, 560, 0)
+        SetT("bb", 1540, 640, 0)
+    else if g = "boss"
         SetOp("senLaugh", 0)
         SetOp("hat", 0)
     else if g = "ninja"
@@ -230,7 +235,7 @@ sub NLReset(g as string)
         SetOp("nlSwish", 0)
         SetT("nlBlock", 1390, 1100, 0)
     else if g = "boards" or g = "revenge"
-        for side = 0 to 1
+        for side = 0 to 3
             SetOp("nlBroken" + side.ToStr(), 0)
             n = m.top.findNode("nlBroken" + side.ToStr())
             if n <> invalid then n.scale = [1, 1]
@@ -275,13 +280,13 @@ sub NLHit(g as string, kind as string, ok as integer)
     else if g = "boards" or g = "revenge"
         side = ok
         if side < 0 then side = 0
-        side = side mod 2
+        side = side mod 4
         s = side.ToStr()
         hitPose = "boards_kid_chop"
         if Rnd(2) = 2 then hitPose = "boards_kid_board_kick"
         Poses(a, "kid", [[0.25, hitPose], [0.75, "all_kid_cheer"]])
-        ' He faces the board he breaks: the left board means facing left.
-        if side = 0 then K(a, "kid", "scale", [0.0, 0.01, 1.2, 1.21], [[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0], [1.0, 1.0]])
+        ' He faces the board he breaks: the two left boards mean facing left.
+        if side < 2 then K(a, "kid", "scale", [0.0, 0.01, 1.2, 1.21], [[-1.0, 1.0], [-1.0, 1.0], [-1.0, 1.0], [1.0, 1.0]])
         K(a, "nlBroken" + s, "opacity", [0.44, 0.45, 1.5, 1.8], [0.0, 1.0, 1.0, 0.0])
         K(a, "nlBroken" + s, "scale", [0.45, 0.55, 0.7], [[0.8, 0.8], [1.15, 1.15], [1.0, 1.0]])
     end if

@@ -276,6 +276,7 @@ sub RenderIntro(x as object)
     StopAnims()
     ClearOverlay()
     SetupGame(Txt(x.g))
+    ResetProps()
     m.curQ = -1
     for each t in m.tiles
         t.group.visible = false
@@ -418,8 +419,9 @@ sub SetupGame(g as string)
         PlayMusic("soccer")
     else if g = "boards" or g = "revenge"
         m.bg.uri = "pkg:/images/bg_dojo.png"
-        for side = 0 to 1
-            bx = 360 + side * 900
+        ' Four boards, one above each answer.
+        for side = 0 to 3
+            bx = BoardX(side)
             NewPoster(m.props, "", "pkg:/images/holder.png", bx - 40, 440, 380, 200)
             NewPoster(m.props, "board" + side.ToStr(), "pkg:/images/board.png", bx, 330, 300, 360)
             tmp = NewPoster(m.props, "boardA" + side.ToStr(), "pkg:/images/board_l.png", bx, 330, 300, 360)
@@ -502,8 +504,8 @@ sub ResetProps()
         end if
     else if g = "boards" or g = "revenge"
         m.kid.translation = [810, 560]
-        for side = 0 to 1
-            bx = 360 + side * 900
+        for side = 0 to 3
+            bx = BoardX(side)
             SetT("board" + side.ToStr(), bx, 330, 0)
             SetT("boardA" + side.ToStr(), bx, 330, 0)
             SetT("boardB" + side.ToStr(), bx, 330, 0)
@@ -605,6 +607,11 @@ sub ResetSoccerPilot()
         SetOp("spTrail" + i.ToStr(), 0)
     end for
 end sub
+
+' Left edge of board i (a 300-wide board centred over answer tile i).
+function BoardX(i as integer) as integer
+    return [255, 725, 1195, 1665][i mod 4] - 150
+end function
 
 sub SetOp(id as string, o as float)
     n = m.top.findNode(id)
