@@ -41,3 +41,23 @@ test("restarting right after a stop still ends up listening", { timeout: 5000 },
   ear.stop();
   await wait(100);
 });
+
+test("a stuck session is replaced and the mic comes back", { timeout: 5000 }, async () => {
+  const ear = new Ear();
+  ear.stallMs = 300;
+  let on = false;
+  ear.onState = (v) => (on = v);
+  // The first session the ear starts hangs: it never starts and never ends.
+  const realStart = FakeRec.prototype.start;
+  let hung = null;
+  FakeRec.prototype.start = function () {
+    hung = this;
+    FakeRec.prototype.start = realStart;
+  };
+  ear.start(() => {});
+  await wait(2500);
+  assert.ok(hung && ear.rec !== hung, "the stuck session was thrown away");
+  assert.equal(on, true, "the mic should show as on");
+  ear.stop();
+  await wait(100);
+});

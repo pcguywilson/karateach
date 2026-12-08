@@ -13,12 +13,50 @@ export class Ear {
     this.restartTimer = null;
     this.dying = null; // a stopped session that has not ended yet
     this.onDenied = null; // () => void, when the mic is not allowed
+    this.sign = 0; // when the browser last showed the session was alive
+    this.stallMs = 10000; // a session silent this long is stuck: start a new one
+    this.watchTimer = null;
   }
 
   start(onHeard) {
     this.onHeard = onHeard;
     this.want = true;
+    this.sign = Date.now();
     this.spin();
+    this.watch();
+  }
+
+  // A watchdog, in case the phone's recogniser gets stuck (as it may after a long
+  // quiet spell such as a story or a video): it never starts and never ends, so the
+  // mic looks on but hears nothing. A session gives a sign of life every few seconds (it starts,
+  // hears something, or ends on its own after a quiet spell), so one that goes
+  // quiet for longer is thrown away and a new one started.
+  watch() {
+    if (this.watchTimer) return;
+    this.watchTimer = setInterval(() => {
+      if (!this.want) return this.unwatch();
+      const quiet = Date.now() - this.sign;
+      if (this.rec && quiet > this.stallMs) {
+        const rec = this.rec;
+        this.rec = null;
+        this.dying = null;
+        this.onState && this.onState(false);
+        try {
+          rec.abort();
+        } catch {}
+        this.sign = Date.now();
+        this.spin();
+      } else if (!this.rec && quiet > 3000) {
+        this.dying = null;
+        this.sign = Date.now();
+        this.spin();
+      }
+    }, 1000);
+  }
+
+  unwatch() {
+    clearInterval(this.watchTimer);
+    this.watchTimer = null;
   }
 
   // Starts one recognition session. The browser allows only one at a time, and one
@@ -27,6 +65,12 @@ export class Ear {
   // multiple-choice question). So wait for the old one to end, and retry a failed start.
   spin() {
     if (!Rec || !this.want || this.rec) return;
+    // A hidden page (screen off, another app) can't use the mic: try again soon.
+    if (typeof document !== "undefined" && document.hidden) {
+      clearTimeout(this.restartTimer);
+      this.restartTimer = setTimeout(() => this.spin(), 1000);
+      return;
+    }
     if (this.dying) {
       clearTimeout(this.restartTimer);
       this.restartTimer = setTimeout(() => {
@@ -42,15 +86,22 @@ export class Ear {
     rec.maxAlternatives = 5;
     rec.onresult = (e) => {
       if (this.rec !== rec) return;
+      this.sign = Date.now();
       const res = e.results[e.results.length - 1];
       const texts = [];
       for (let i = 0; i < res.length; i++) texts.push(res[i].transcript);
       if (this.onHeard && this.want) this.onHeard(texts, res.isFinal);
     };
-    rec.onstart = () => this.rec === rec && this.onState && this.onState(true);
+    rec.onstart = () => {
+      if (this.rec !== rec) return;
+      this.sign = Date.now();
+      this.onState && this.onState(true);
+    };
     rec.onerror = (e) => {
       // Mic blocked: stop asking again and again, and let the page fall back to Tap.
-      if (e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
+      // (A page that was hidden gets the same error: that is not a block.)
+      const hidden = typeof document !== "undefined" && document.hidden;
+      if (!hidden && e && (e.error === "not-allowed" || e.error === "service-not-allowed")) {
         this.want = false;
         if (this.onDenied) this.onDenied();
       }
@@ -58,6 +109,7 @@ export class Ear {
     rec.onend = () => {
       if (this.dying === rec) this.dying = null;
       if (this.rec === rec) {
+        this.sign = Date.now();
         this.rec = null;
         this.onState && this.onState(false);
       }
@@ -78,6 +130,7 @@ export class Ear {
 
   stop() {
     this.want = false;
+    this.unwatch();
     this.onHeard = null;
     clearTimeout(this.restartTimer);
     if (this.rec) {

@@ -351,7 +351,22 @@ function finishStory() {
   clearTimers();
   hush();
   if (S.sess !== st.sess) return;
-  st.then();
+  getReady(st.then);
+}
+
+// After a story, video or funny clip: a short "Get ready!" over the game before the
+// next question, so it doesn't pop up the moment the clip ends.
+function getReady(then) {
+  const sess = S.sess;
+  clearTimers();
+  ear.stop();
+  S.listening = false;
+  S.phase = "ready";
+  tv({ s: "intro", g: sess.game, t: sess.title, how: "Get ready!" });
+  render();
+  later(2500, () => {
+    if (S.sess === sess && S.phase === "ready") then();
+  });
 }
 
 // How to play: shown on the TV, spoken the first time each game comes up in a session.
@@ -631,7 +646,7 @@ function maybeReact(game, kind, then) {
   const q = S.q;
   tv({ s: "video", g: game, vid: { id: ++storyId, url: new URL(clip.file, PAGE_BASE).href, full: true } });
   later(clip.secs * 1000 + 1200, () => {
-    if (S.q === q) then();
+    if (S.q === q) getReady(then);
   });
 }
 
@@ -935,6 +950,14 @@ function render() {
         ${quit}`;
       return;
     }
+    if (S.phase === "ready") {
+      m.innerHTML = `
+        <div class="playtop"><b>${esc(sess.title)}</b></div>
+        <div class="bigicon">📺</div>
+        <div class="say">Get ready!</div>
+        ${quit}`;
+      return;
+    }
     if (S.phase === "story") {
       m.innerHTML = `
         <div class="playtop"><b>${esc(sess.title)}</b></div>
@@ -953,7 +976,7 @@ function render() {
       const icon = S.phase === "ask" ? "🎤" : S.phase === "reveal" ? "🔊" : S.ev && S.ev.k === "miss" ? "😮" : "⭐";
       m.innerHTML = `
         <div class="playtop"><b>${esc(sess.title)}</b><span>${top}</span></div>
-        ${S.phase === "ask" ? `<div id="mic" class="huge ${S.listening ? "on" : ""}">${icon}</div><div id="heard"></div>` : `<div class="bigicon">${icon}</div>`}
+        ${S.phase === "ask" ? `<div id="mic" class="huge ${S.listening ? "on" : ""}">${icon}</div><div id="heard"></div>` : `<div class="bigicon">${icon}</div><div id="heard"></div>`}
         ${quit}`;
       showHeard();
       return;
