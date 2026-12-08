@@ -724,8 +724,12 @@ end sub
 sub PlayCelebration(scene as integer, text as string)
     StopAnims()
     ClearOverlay()
-    scene = scene mod 4
+    if scene <> 4 then scene = scene mod 4
     SetText(UCase(text))
+    if scene = 4
+        PlayPerfect()
+        return
+    end if
     a = Anim(3.0)
     K(a, "ovDim", "opacity", [0.0, 0.2], [0.0, 0.35])
     if scene = 0
@@ -772,6 +776,49 @@ sub PlayCelebration(scene as integer, text as string)
     end if
     PlayAnim(a)
     PlaySfxAt("fanfare", 0.0)
+end sub
+
+' A perfect game: everything at once and for longer. Confetti from the cannon,
+' fireworks bursting again and again, the kid flying across, and the big text.
+sub PlayPerfect()
+    a = Anim(5.5)
+    K(a, "ovDim", "opacity", [0.0, 0.3], [0.0, 0.45])
+    K(a, "cannon", "opacity", [0.0], [1.0])
+    K(a, "cannon", "translation", [0.0, 0.1, 0.3, 1.6, 1.7, 1.9], [[40.0, 780.0], [0.0, 820.0], [40.0, 780.0], [40.0, 780.0], [0.0, 820.0], [40.0, 780.0]])
+    for i = 0 to 29
+        x = 200.0 + Rnd(1600)
+        y = 40.0 + Rnd(360)
+        t0 = 0.05
+        if i mod 2 = 1 then t0 = 1.65
+        id = "cf" + i.ToStr()
+        K(a, id, "opacity", [0.0], [1.0])
+        K(a, id, "translation", [t0, t0 + 0.6, 5.5], [[300.0, 820.0], [x, y], [x + Rnd(300) - 150, 1200.0]])
+        K(a, id, "rotation", [t0, 5.5], [0.0, 8.0 + Rnd(14)])
+    end for
+    for n = 0 to 2
+        id = "fw" + n.ToStr()
+        times = []
+        scales = []
+        fades = []
+        fadeVals = []
+        for b = 0 to 3
+            t = 0.4 + n * 0.35 + b * 1.2
+            times.Append([t - 0.01, t, t + 0.4])
+            scales.Append([[0.1, 0.1], [0.1, 0.1], [1.4, 1.4]])
+            fades.Append([t - 0.01, t, t + 0.6])
+            fadeVals.Append([0.0, 1.0, 0.0])
+        end for
+        K(a, id, "scale", times, scales)
+        K(a, id, "opacity", fades, fadeVals)
+    end for
+    K(a, "kickKid", "opacity", [0.0], [1.0])
+    K(a, "kickKid", "translation", [1.2, 2.6, 2.7, 4.1], [[-400.0, 640.0], [2200.0, 160.0], [2200.0, 640.0], [-400.0, 160.0]])
+    K(a, "kickKid", "rotation", [1.2, 2.6, 2.7, 4.1], [0.0, 0.5, 0.0, -0.5])
+    PopText(a, 0.3, "burst_y")
+    PlayAnim(a)
+    PlaySfxAt("fanfare", 0.0)
+    PlaySfxAt("cheer", 1.6)
+    PlaySfxAt("fanfare", 3.4)
 end sub
 
 ' ---------- sound ----------

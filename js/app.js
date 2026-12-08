@@ -756,12 +756,30 @@ function override() {
   nextQuestion();
 }
 
-function celebrate(text, then) {
+function celebrate(text, then, scene = Math.floor(Math.random() * 4), ms = CELE_MS) {
   clearTimers();
   S.phase = "cele";
-  tv({ s: "cele", g: S.sess ? S.sess.game : "", t: text, ev: tvEvent("cele", { sc: Math.floor(Math.random() * 4) }) });
+  tv({ s: "cele", g: S.sess ? S.sess.game : "", t: text, ev: tvEvent("cele", { sc: scene }) });
   render();
-  later(CELE_MS, then);
+  later(ms, then);
+}
+
+// Every question right: the game's own victory video (videos/react/<game>-perfect-*.mp4)
+// when there is one, then the biggest celebration the TV has (scene 4, longer).
+let lastPerfect = "";
+function perfectParty(game, text, then) {
+  const party = () => celebrate(text, then, 4, 6000);
+  if (game === "revenge") game = "boards";
+  const list = (reactions[game] && reactions[game].perfect) || [];
+  if (!list.length) return party();
+  const pool = list.length > 1 ? list.filter((c) => c.file !== lastPerfect) : list;
+  const clip = pool[Math.floor(Math.random() * pool.length)];
+  lastPerfect = clip.file;
+  clearTimers();
+  S.phase = "cele";
+  tv({ s: "video", g: S.sess ? S.sess.game : "", vid: { id: ++storyId, url: new URL(clip.file, PAGE_BASE).href, full: true } });
+  render();
+  later(clip.secs * 1000 + 1500, party);
 }
 
 function endGame() {
@@ -800,7 +818,7 @@ function endGame() {
   const afterCele = () => (storyScene ? playStory(storyScene, afterStory) : afterStory());
   const perfect = sess.game !== "boss" && sess.qt > 0 && sess.right === sess.qt;
   if (sess.game === "boss") celebrate("You beat Sensei Grumbles!", afterCele);
-  else if (perfect) celebrate("Perfect game!", afterCele);
+  else if (perfect) perfectParty(sess.game, `Perfect ${sess.right} of ${sess.qt}!`, afterCele);
   else afterCele();
 
   function showSummary() {

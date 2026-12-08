@@ -1,7 +1,8 @@
 // Readies the funny reaction clips for the TV.
 // Put the raw clips in videos/react-raw, named <game>-<right|wrong>-<n>.mp4
-// (games: soccer, boards, baseball, basketball, kart, sumo, dodgeball, ninja, boss).
-// Each is cut to at most 6 seconds, fitted to 1280x720, compressed, and saved in
+// (games: soccer, boards, baseball, basketball, kart, sumo, dodgeball, ninja, boss),
+// and <game>-perfect-<n>.mp4 for a perfect game (every question right).
+// Each is cut to at most 6 seconds (a perfect-game clip to 10), fitted to 1280x720, compressed, and saved in
 // videos/react; then videos/react/index.json lists them for the phone.
 // Run: node roku-tools/prep-reactions.mjs [--force]
 
@@ -14,7 +15,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const rawDir = path.join(root, "videos", "react-raw");
 const outDir = path.join(root, "videos", "react");
 const GAMES = ["soccer", "boards", "baseball", "basketball", "kart", "sumo", "dodgeball", "ninja", "boss"];
-const NAME = /^([a-z]+)-(right|wrong)-(\d+)\.(mp4|mov|webm|m4v)$/i;
+const NAME = /^([a-z]+)-(right|wrong|perfect)-(\d+)\.(mp4|mov|webm|m4v)$/i;
 const force = process.argv.includes("--force");
 fs.mkdirSync(outDir, { recursive: true });
 
@@ -46,7 +47,7 @@ for (const f of fs.existsSync(rawDir) ? fs.readdirSync(rawDir).sort() : []) {
   const args = ["-y", "-loglevel", "error", "-i", src];
   if (!audio) args.push("-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo");
   args.push(
-    "-t", "6",
+    "-t", kind.toLowerCase() === "perfect" ? "10" : "6",
     "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=0x14213d,fps=30,format=yuv420p",
     "-c:v", "libx264", "-profile:v", "high", "-level", "4.0", "-preset", "slow", "-crf", "26", "-maxrate", "2500k", "-bufsize", "5000k",
     "-c:a", "aac", "-b:a", "96k", "-ac", "2",
@@ -66,11 +67,11 @@ for (const f of fs.existsSync(rawDir) ? fs.readdirSync(rawDir).sort() : []) {
 // The list the phone reads.
 const index = {};
 for (const f of fs.readdirSync(outDir).sort()) {
-  const m = f.match(/^([a-z]+)-(right|wrong)-(\d+)\.mp4$/);
+  const m = f.match(/^([a-z]+)-(right|wrong|perfect)-(\d+)\.mp4$/);
   if (!m) continue;
   const secs = Math.round(secsOf(path.join(outDir, f)) * 10) / 10;
   ((index[m[1]] ||= {})[m[2]] ||= []).push({ file: `videos/react/${f}`, secs });
 }
 fs.writeFileSync(path.join(outDir, "index.json"), JSON.stringify(index, null, 1) + "\n");
-const count = Object.values(index).reduce((a, g) => a + (g.right || []).length + (g.wrong || []).length, 0);
+const count = Object.values(index).reduce((a, g) => a + (g.right || []).length + (g.wrong || []).length + (g.perfect || []).length, 0);
 console.log(`${made} new, ${count} clips listed in videos/react/index.json`);
