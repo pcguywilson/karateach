@@ -1,5 +1,11 @@
 {
  "baseball": {
+  "perfect": [
+   {
+    "file": "videos/react/baseball-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/baseball-right-1.mp4",
@@ -30,6 +36,12 @@
   ]
  },
  "basketball": {
+  "perfect": [
+   {
+    "file": "videos/react/basketball-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/basketball-right-1.mp4",
@@ -60,6 +72,12 @@
   ]
  },
  "boards": {
+  "perfect": [
+   {
+    "file": "videos/react/boards-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/boards-right-1.mp4",
@@ -128,6 +146,12 @@
   ]
  },
  "dodgeball": {
+  "perfect": [
+   {
+    "file": "videos/react/dodgeball-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/dodgeball-right-1.mp4",
@@ -158,6 +182,12 @@
   ]
  },
  "kart": {
+  "perfect": [
+   {
+    "file": "videos/react/kart-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/kart-right-1.mp4",
@@ -188,6 +218,12 @@
   ]
  },
  "ninja": {
+  "perfect": [
+   {
+    "file": "videos/react/ninja-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/ninja-right-1.mp4",
@@ -218,6 +254,12 @@
   ]
  },
  "soccer": {
+  "perfect": [
+   {
+    "file": "videos/react/soccer-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/soccer-right-1.mp4",
@@ -252,6 +294,12 @@
   ]
  },
  "sumo": {
+  "perfect": [
+   {
+    "file": "videos/react/sumo-perfect-1.mp4",
+    "secs": 10
+   }
+  ],
   "right": [
    {
     "file": "videos/react/sumo-right-1.mp4",
