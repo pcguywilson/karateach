@@ -1,8 +1,8 @@
 // Karateach phone controller. The phone owns the game: questions, timer, score,
 // speech and profiles. The TV only draws the snapshot this file sends.
 
-import { BELTS, beltIndex } from "./terms.js";
-import { Picker, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED, allWays, WAY_NAMES, isMastered, waysToMaster } from "./engine.js";
+import { BELTS, MIXES, beltIndex, mixById, testInfo } from "./terms.js";
+import { Picker, setDistractorBelts, makeQuestion, sayFallback, starsFor, termById, testProgress, poolsFor, makeMatchBoard, nextMatchQuestion, MATCHED, allWays, WAY_NAMES, isMastered, waysToMaster } from "./engine.js";
 import { matchesAnswer, parsePick, matchChoice, normalize } from "./voice.js";
 import { Link } from "./link.js";
 import { fetchPlayers, pushPlayer, deletePlayer as deleteSaved, mergePlayers, playerKey } from "./cloud.js";
@@ -248,6 +248,8 @@ function tvQuestion() {
 
 function startSession() {
   const p = player();
+  const mix = mixById(p.test);
+  setDistractorBelts(mix ? mix.belts : null);
   S.session = {
     picker: new Picker(p.test, { missWeights: p.missWeights }),
     misses: [],
@@ -858,6 +860,11 @@ function esc(s) {
 }
 
 function beltDot(id) {
+  const mix = mixById(id);
+  if (mix) {
+    const cols = mix.belts.map((x) => BELTS[beltIndex(x)].color).join(",");
+    return `<span class="belt" style="background:linear-gradient(90deg,${cols})"></span>`;
+  }
   const b = BELTS.find((x) => x.id === id);
   if (!b) return "";
   const stripe = b.stripe ? `<i style="background:${b.stripe}"></i>` : "";
@@ -870,7 +877,7 @@ function tvGames() {
   const prog = testProgress(p.test, p.mastery);
   tvMenu(
     `${p.name}, pick a game!`,
-    `${BELTS[beltIndex(p.test)].name} test · ${prog.done}/${prog.total} words mastered`,
+    `${testInfo(p.test).name} test · ${prog.done}/${prog.total} words mastered`,
     GAMES.map((g, i) => ({ l: g.name, lock: !unlocked(p, i), soon: !g.built, stars: p.stars[g.id] || 0 }))
   );
 }
@@ -923,8 +930,16 @@ function render() {
       (b) =>
         `<button class="big row ${b.id === p.test ? "sel" : ""}" data-act="test" data-id="${b.id}" ${b.playable ? "" : "disabled"}>${beltDot(b.id)}<b>${b.name}</b><small>${b.playable ? b.gup : "coming later"}</small></button>`
     ).join("");
-    m.innerHTML = `<h2>Which test?</h2>${items}`;
-    tvMenu("Which test?", "Pick on the phone", BELTS.map((b) => ({ l: `${b.name} (${b.gup})`, lock: !b.playable, stars: 0 })));
+    const mixes = MIXES.map(
+      (x) =>
+        `<button class="big row ${x.id === p.test ? "sel" : ""}" data-act="test" data-id="${x.id}">${beltDot(x.id)}<b>${x.name}</b><small>${x.gup}</small></button>`
+    ).join("");
+    m.innerHTML = `<h2>Which test?</h2>${items}<h3>Practice mix</h3>${mixes}`;
+    tvMenu(
+      "Which test?",
+      "Pick on the phone",
+      BELTS.map((b) => ({ l: `${b.name} (${b.gup})`, lock: !b.playable, stars: 0 })).concat(MIXES.map((x) => ({ l: x.name, lock: false, stars: 0 })))
+    );
     return;
   }
 
@@ -943,7 +958,7 @@ function render() {
     m.innerHTML = `
       <div class="who">${beltDot(shownBelt(p))}<b>${esc(p.name)}</b> · ${p.coins} coins
         <button class="link" data-act="toPlayers">switch</button></div>
-      <button class="row testpick" data-act="toTest">Test: <b>${BELTS[beltIndex(p.test)].name}</b> · ${prog.done}/${prog.total} mastered</button>
+      <button class="row testpick" data-act="toTest">Test: <b>${testInfo(p.test).name}</b> · ${prog.done}/${prog.total} mastered</button>
       ${items}
       <button class="big boss" data-act="bossNow">Revenge round + Boss</button>`;
     tvGames();
@@ -1078,7 +1093,7 @@ function render() {
 function wordsScreen() {
   const p = player();
   const belt = S.wordsBelt || (p && p.test) || "bluestripe";
-  const tabs = BELTS.filter((b) => b.playable)
+  const tabs = [...BELTS.filter((b) => b.playable), ...MIXES]
     .map((b) => `<button class="chip ${b.id === belt ? "sel" : ""}" data-act="wordsBelt" data-id="${b.id}">${b.name}</button>`)
     .join("");
   const { main, review } = poolsFor(belt);
@@ -1110,7 +1125,7 @@ function wordsScreen() {
     <h2>Words and scores</h2>
     <div class="chips">${tabs}</div>
     <p class="center">${p ? esc(p.name) + " · " : ""}${prog.done}/${prog.total} mastered</p>
-    <p class="hint">These are the new words for this test. A word is mastered (⭐) once every way marked • has been answered right and the latest answer was right. Each line under a word is one way of asking it; the game asks the least practised way first, and a missed word comes back asked the same way. About 1 in 4 questions also reviews the ${review.length} words from earlier belts.</p>
+    <p class="hint">${mixById(belt) ? `This mix asks only the ${main.length} words from ${testInfo(belt).gup.replace(" words", "")}, with no Blue Stripe words.` : "These are the new words for this test."} A word is mastered (⭐) once every way marked • has been answered right and the latest answer was right. Each line under a word is one way of asking it; the game asks the least practised way first, and a missed word comes back asked the same way. ${review.length ? `About 1 in 4 questions also reviews the ${review.length} words from earlier belts.` : ""}</p>
     ${rows}
     <button class="big go" data-act="closeWords">Back</button>`;
 }

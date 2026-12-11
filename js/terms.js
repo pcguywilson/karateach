@@ -13,6 +13,21 @@ export const BELTS = [
   { id: "blackstripe", name: "Black Stripe", gup: "1st Gup", color: "#7A4A21", stripe: "#111111", playable: false },
 ];
 
+// Practice mixes: a "test" that draws only from the listed belts, with no
+// review share. Picked like a test, but not a belt he can hold.
+export const MIXES = [
+  { id: "oldstripes", name: "Old Stripes Review", gup: "Yellow, Orange & Green words", color: "#F58A1F", belts: ["yellow", "orange", "green"] },
+];
+
+export function mixById(id) {
+  return MIXES.find((m) => m.id === id) || null;
+}
+
+// The belt or mix a test id names, for its name and dot.
+export function testInfo(id) {
+  return mixById(id) || BELTS[beltIndex(id)] || BELTS[0];
+}
+
 export function beltIndex(id) {
   return BELTS.findIndex((b) => b.id === id);
 }

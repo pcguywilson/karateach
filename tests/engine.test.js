@@ -221,3 +221,27 @@ test("each way gets asked: least practised way first", () => {
   const fb = sayFallback(say, rng);
   assert.equal(fb.way, `${say.lang}>en`);
 });
+
+test("old stripes mix asks only yellow, orange and green words", async () => {
+  const { setDistractorBelts } = await import("../js/engine.js");
+  const { main, review } = poolsFor("oldstripes");
+  assert.equal(review.length, 0);
+  assert.ok(main.length > 0);
+  for (const t of main) assert.ok(["yellow", "orange", "green"].includes(t.belt), t.id);
+  const want = TERMS.filter((t) => ["yellow", "orange", "green"].includes(t.belt)).length;
+  assert.equal(main.length, want);
+  const pk = new Picker("oldstripes", { rng: seeded(3) });
+  setDistractorBelts(["yellow", "orange", "green"]);
+  const allowed = new Set(TERMS.filter((t) => ["yellow", "orange", "green"].includes(t.belt)).flatMap((t) => [t.en, t.ko, t.ja, t.a]).filter(Boolean));
+  for (let i = 0; i < 200; i++) {
+    const term = pk.next();
+    assert.notEqual(term.belt, "bluestripe");
+    const q = makeQuestion(term, "pick", seeded(i + 1));
+    for (const c of q.choices || []) {
+      const label = typeof c === "string" ? c : c.l || c.text || c.label;
+      if (label && term.kind === "term") assert.ok(allowed.has(label), `choice ${label} for ${term.id}`);
+    }
+  }
+  setDistractorBelts(null);
+  assert.equal(testProgress("oldstripes", {}).total, want);
+});

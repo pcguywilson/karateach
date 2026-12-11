@@ -1,6 +1,6 @@
 // Question engine. Pure: no DOM, no storage. The phone and the tests share it.
 
-import { BELTS, TERMS, beltIndex, LANG_NAME } from "./terms.js";
+import { BELTS, TERMS, beltIndex, mixById, LANG_NAME } from "./terms.js";
 
 export const MAIN_SHARE = 0.75;
 
@@ -18,6 +18,11 @@ export function termById(id) {
 }
 
 export function poolsFor(testId) {
+  const mix = mixById(testId);
+  if (mix) {
+    const set = new Set(mix.belts);
+    return { main: TERMS.filter((x) => set.has(x.belt)), review: [] };
+  }
   const idx = beltIndex(testId);
   if (idx < 0) throw new Error(`unknown test ${testId}`);
   const main = TERMS.filter((x) => x.belt === testId);
@@ -112,11 +117,19 @@ function pickOne(list, rng) {
   return list[Math.floor(rng() * list.length)];
 }
 
+// When a practice mix is playing, wrong choices come only from its belts too.
+let distractBelts = null;
+export function setDistractorBelts(belts) {
+  distractBelts = belts && belts.length ? new Set(belts) : null;
+}
+
 function distractTerms(term, lang, count, rng) {
   // Same language, different meaning, different spelling. Prefer the same category.
-  const others = TERMS.filter(
+  const all = TERMS.filter(
     (x) => x.kind === "term" && x.id !== term.id && x.en !== term.en && (lang === "en" || x[lang])
   );
+  const inMix = distractBelts ? all.filter((x) => distractBelts.has(x.belt)) : all;
+  const others = inMix.length >= Math.min(count, 3) ? inMix : all;
   const label = (x) => (lang === "en" ? x.en : x[lang]);
   const mine = lang === "en" ? term.en : term[lang];
   const ok = others.filter((x) => label(x) !== mine);
